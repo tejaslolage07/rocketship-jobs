@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rocketship Jobs</title>
+<meta name="claude:search" content="Rocketship Jobs: a job-search shortlisting tool for India: startups that raised funding since June 2026 and are hiring now, filterable by city, how recently they raised, and role type. Each company card lists its open roles with links, and you can star companies into a shortlist and copy it. A built-in chat lets you ask Claude what a company does or which ones fit your skills. A startup job board built on Crustdata funding and job data.">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical, calm, a job-hunter's working tool
+   IDEA: a nautical chart of fresh money, strips on one axis: where, how recent, what role
+   PICTURE: the live funding-recency strip + the shortlist itself
+   COLOUR/TYPE: deep sea #0a2540, sky #8fd3ff, white, signal pink #ff5c8a; Hanken Grotesk
+   LAYOUT: three horizontal strips (filters, recency bar, results) on one axis */
+:root{color-scheme:light dark;--sea:#0a2540;--sky:#8fd3ff;--pink:#ff5c8a;--bg:light-dark(#f6f9fc,#071a2e);--card:light-dark(#fff,#0e2a47);--ink:light-dark(#0a2540,#e9f4ff);--mute:light-dark(#4a6079,#9fb7cf);--line:light-dark(#dbe5ef,#1d3d5f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+button,input{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:var(--sea);color:#fff;padding:clamp(18px,2.5vw,30px) 0 0}
+h1{font-weight:300;font-size:clamp(28px,3.6vw,42px);line-height:1.05;margin:0 0 8px;text-wrap:balance}
+h1 b{font-weight:700;color:var(--sky)}
+.lede{max-width:80ch;color:#cfe3f5;margin:0 0 14px}
+.lede .hl{color:var(--sky);font-weight:700}
+.pw{display:inline-block;margin:0 0 10px;padding:4px 12px;border-radius:999px;border:1px solid #2b5277;font-size:14px;color:#cfe3f5}.pw a{color:var(--sky);font-weight:600}
+.fbar{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;padding:4px 0 20px}
+.fbar label{display:grid;gap:4px;font-size:13px;color:#9fc3e0;flex:1 1 150px}
+.fbar label.grow{flex:2 1 220px}
+.fbar .fl{display:grid;gap:4px;font-size:13px;color:#9fc3e0;flex:1 1 150px;position:relative}
+.dd{position:relative}
+.ddb{width:100%;min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;border-radius:10px;border:1px solid #2b5277;background:#0e3156;color:#fff;font:15px/1.2 "Hanken Grotesk",system-ui,sans-serif;cursor:pointer;text-align:left}
+.ddb:hover{border-color:var(--sky)}.ddb[aria-expanded=true]{border-color:var(--sky);box-shadow:0 0 0 3px rgba(143,211,255,.25)}
+.ddb:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.ddb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ddb i{flex:none;width:10px;height:10px;border-right:2px solid var(--sky);border-bottom:2px solid var(--sky);transform:translateY(-3px) rotate(45deg);transition:transform .15s}
+.ddb[aria-expanded=true] i{transform:translateY(2px) rotate(-135deg)}
+.ddm{position:absolute;left:0;top:calc(100% + 6px);min-width:100%;max-height:320px;overflow-y:auto;margin:0;padding:6px;list-style:none;background:#fff;color:#0a2540;border-radius:12px;box-shadow:0 14px 40px rgba(4,16,30,.35);z-index:30}
+.ddm[hidden]{display:none}
+.ddm li{display:flex;justify-content:space-between;gap:16px;padding:9px 12px;border-radius:8px;cursor:pointer;white-space:nowrap;font-size:15px}
+.ddm li:hover,.ddm li.kb{background:#eaf3fb}
+.ddm li[aria-selected=true]{background:#0a2540;color:#fff;font-weight:600}
+.ddm li small{color:#5a7896}.ddm li[aria-selected=true] small{color:#8fd3ff}
+.fbar select{min-height:42px;padding:6px 34px 6px 12px;border-radius:10px;border:1px solid #2b5277;background:#0e3156 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238fd3ff' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center;color:#fff;font:15px/1.2 inherit;font-family:inherit;appearance:none;cursor:pointer;width:100%}
+.fbar select:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.fbar select option{color:#0a2540;background:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lab{width:9.5em;flex:none;font-size:14px;color:#9fc3e0}
+.chip{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid #2b5277;background:transparent;color:#fff;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:var(--sea);font-weight:600}
+.chip:focus-visible,.star:focus-visible,.btn:focus-visible,#q:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.chip small{opacity:.7;margin-left:4px}
+#q{min-height:42px;width:100%;padding:8px 14px;border-radius:10px;border:1px solid #2b5277;background:#0e3156;color:#fff;font-size:16px}
+#q::placeholder{color:#8fb0cc}
+.chip.clr{border-style:dashed}.chip.clr:disabled{opacity:.4;cursor:default}
+.chip.clr2{color:var(--ink);border-color:var(--line);margin-left:8px}
+@media(max-width:600px){.lab{width:100%}}
+</style>
+<header class="top"><div class="wrap">
+<h1>Rocketship <b>Jobs</b></h1>
+<p class="pw">Powered by <a href="https://app.crustdata.com">Crustdata</a> company, funding and job data</p>
+<p class="lede"><b class="hl">Supercharge your job search</b> by applying to the right startups offering highest growth based on recent funding rounds and headcount growth.</p>
+<div class="fbar">
+ <div class="fl"><span>City</span><div class="dd" id="fCity"></div></div>
+ <div class="fl"><span>Raised within</span><div class="dd" id="fWin"></div></div>
+ <div class="fl"><span>Role type</span><div class="dd" id="fFam"></div></div>
+ <div class="fl"><span>Job posted within</span><div class="dd" id="fAge"></div></div>
+ <div class="fl"><span>Sort by</span><div class="dd" id="fSort"></div></div>
+ <label class="grow">Search<input id="q" type="search" placeholder="Company, role or skill"></label>
+ <button class="chip clr" id="clr">Clear all filters</button>
+</div>
+</div></header>
+
+<style>
+.strip{background:var(--sea);color:#fff;border-top:1px solid #1d4468}
+.strip .wrap{display:flex;flex-wrap:wrap;gap:18px 32px;align-items:center;padding-block:16px}
+.big{font-size:clamp(28px,4vw,40px);font-weight:700;line-height:1}
+.big span{display:block;font-size:13px;font-weight:400;color:#9fc3e0;margin-top:4px}
+.bar{flex:1 1 320px;display:grid;gap:6px}
+.bar .track{display:flex;height:14px;border-radius:7px;overflow:hidden;background:#0e3156}
+.bar .seg{height:100%;transition:width .4s}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:#cfe3f5}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:0;background:var(--pink);color:#fff;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;border:1px solid #2b5277;color:#fff}
+.btn.ghost[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:var(--sea)}
+.sl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px;padding:12px 16px;border-radius:12px;background:light-dark(#fff0f4,#3a1626);border:1px solid var(--pink)}
+.sl[hidden]{display:none}.sl button{min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid var(--pink);background:transparent;color:var(--ink);cursor:pointer}
+</style>
+<section class="strip"><div class="wrap">
+ <div class="big" id="nC">0<span>companies</span></div>
+ <div class="big" id="nJ">0<span>open roles</span></div>
+ <div class="bar"><div class="track" id="track"></div><div class="legend" id="legend"></div></div>
+ <div class="row"><button class="btn ghost" id="showStar" aria-pressed="false">My shortlist (0)</button></div>
+</div></section>
+
+
+<style>
+main{padding:clamp(20px,3vw,36px) 0 48px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.ch{display:flex;gap:10px;align-items:flex-start}
+.ch h2{font-size:20px;line-height:1.2;margin:0;flex:1}
+.coname{all:unset;cursor:pointer;font:inherit;font-weight:700}.coname:hover{text-decoration:underline}.coname:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.one{margin:0;font-size:15px;color:var(--mute)}
+.tag.grow{background:light-dark(#d9f5e5,#123d2a);color:light-dark(#0b5c34,#8fe3b5)}
+.star{width:44px;height:44px;flex:none;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--mute);font-size:22px;cursor:pointer;line-height:1}
+.star[aria-pressed=true]{color:var(--pink);border-color:var(--pink)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
+.tag{padding:2px 9px;border-radius:999px;background:light-dark(#eaf3fb,#163a5e);white-space:nowrap}
+.tag.hot{background:var(--pink);color:#fff}
+.tag.warm{background:var(--sky);color:var(--sea)}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+li a{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);text-decoration:none}
+li a:hover .rt{text-decoration:underline}
+.rt{font-weight:600;font-size:15px}
+.rl{font-size:13px;color:var(--mute);text-align:right;white-space:nowrap}
+.more{font-size:14px;color:var(--mute);background:none;border:0;padding:6px 0;cursor:pointer;text-align:left;min-height:36px;text-decoration:underline}
+.empty{padding:40px 0;color:var(--mute);font-size:18px}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--mute);font-size:14px}
+footer p{max-width:80ch;margin:0 0 8px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--sea);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+</style>
+<style>
+.layout{display:block}
+.ask{position:fixed;top:0;right:0;width:var(--cw,400px);height:100vh;height:100dvh;z-index:15;display:flex;flex-direction:column;gap:12px;background:light-dark(#eaf3fb,#0b2340);border-left:1px solid var(--line);padding:18px}
+@media(min-width:901px){body{padding-right:var(--cw,400px)}.ov{right:var(--cw,400px)}#askFab,.askx{display:none}}
+.rz{position:absolute;left:-5px;top:0;bottom:0;width:10px;cursor:col-resize;z-index:2;touch-action:none}
+.rz::after{content:"";position:absolute;left:4px;top:0;bottom:0;width:2px;background:transparent;transition:background .15s}
+.rz:hover::after,.rz.on::after,.rz:focus-visible::after{background:var(--pink)}
+.rz:focus-visible{outline:none}
+body.rzing{cursor:col-resize;user-select:none}
+@media(max-width:900px){.rz{display:none}}
+.ask h2{margin:0;font-size:20px;line-height:1.2}
+.ask p.sub{margin:0;color:var(--mute);font-size:15px}
+.log{flex:1;display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:80px}
+.log:empty::before{content:"Answers appear here.";color:var(--mute);font-size:14px}
+.msg{padding:10px 14px;border-radius:12px;white-space:pre-wrap;max-width:92%;overflow-wrap:anywhere;word-break:break-word}
+.msg.u{justify-self:end;background:var(--sea);color:#fff}
+.msg.a{background:var(--card);border:1px solid var(--line);overflow-wrap:anywhere}.msg.a a{color:#2b8fd6}
+.msg.a.err{border-color:var(--pink)}
+.askrow{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+#askq{flex:1 1 200px;min-height:44px;max-height:200px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:16px/1.45 "Hanken Grotesk",system-ui,sans-serif;resize:none;overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+#askq:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.sugg{display:flex;flex-wrap:wrap;gap:8px}
+.sugg button{min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:14px}
+.askco{font-size:14px;color:var(--mute);background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;min-height:36px;align-self:flex-start}
+.msg.u{align-self:flex-end}.msg.a{align-self:flex-start}
+@media(max-width:900px){.ask{top:auto;bottom:0;width:100%;height:78dvh;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.3);transform:translateY(105%);transition:transform .25s}.ask.open{transform:none}}
+#askFab{position:fixed;right:16px;bottom:16px;z-index:14;min-height:52px;padding:10px 18px;border-radius:999px;border:0;background:var(--pink);color:#fff;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
+.askx{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;cursor:pointer}
+.ask h2{padding-right:52px}
+</style>
+<main><div class="wrap layout"><div><div class="sl" id="slBar" hidden><span id="slTxt"></span><button id="slOff">Show all companies</button></div><div class="grid" id="grid"></div><div class="empty" id="empty" hidden>No companies match these filters. <button class="chip clr2" id="clr2">Clear all filters</button></div></div>
+<aside class="ask" id="askSec" aria-label="Ask Claude">
+ <button class="askx" id="askX" aria-label="Close chat">✕</button>
+ <div class="rz" id="rz" role="separator" aria-orientation="vertical" aria-label="Resize chat panel" tabindex="0" title="Drag to resize, double-click to reset"></div>
+ <h2>Ask Claude about this project</h2>
+ <p class="sub" id="askNote">Ask anything: how it was built, where the data comes from, what a company does, or which ones fit your skills.</p>
+ <div class="sugg" id="sugg"></div>
+ <div class="log" id="log" aria-live="polite"></div>
+ <form class="askrow" id="askf"><textarea id="askq" rows="1" placeholder="Ask a question…"></textarea><button class="btn" id="askb" type="submit">Ask</button></form>
+</aside></div></main>
+<button id="askFab">Ask Claude</button>
+<footer><div class="wrap">
+<p>Built by <a href="https://www.linkedin.com/in/tejaslolage">Tejas Lolage</a> with the <a href="https://app.crustdata.com">Crustdata</a> job and funding APIs, queried through the Crustdata MCP in Claude. Snapshot taken 10 December 2026.</p>
+<p>What's included: jobs in India added since 15 October 2026 at companies whose latest round (pre-seed to Series E) closed on or after 1 June 2026. Companies over 5,000 people and talent marketplaces are left out. "Raised within" uses each company's latest round date; "total raised" is lifetime funding in US dollars. Roles listed once per city. Listings close often, especially LinkedIn posts more than two or three weeks old, so use the "Job posted within" filter and check the link before applying.</p>
+</div></footer>
+<style>
+.ov{position:fixed;inset:0;background:rgba(4,16,30,.55);display:flex;justify-content:flex-end;z-index:20}
+.ov[hidden]{display:none}
+.pn{width:min(720px,100%);height:100%;overflow-y:auto;background:var(--bg);padding:22px clamp(16px,3vw,32px) 40px;box-shadow:-12px 0 40px rgba(0,0,0,.25)}
+.pn h2{font-size:clamp(26px,3vw,34px);line-height:1.1;margin:0 0 6px}
+.pn .x{float:right;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
+.pn h3{font-size:17px;margin:22px 0 8px}
+.pn p{margin:0 0 10px}
+.fig{position:relative;height:300px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:crosshair}
+.tip{position:absolute;pointer-events:none;background:var(--sea);color:#fff;font-size:13px;line-height:1.35;padding:7px 10px;border-radius:8px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:2}
+.tip[hidden]{display:none}
+.rounds{width:100%;border-collapse:collapse;font-size:14px}
+.rounds td,.rounds th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.rounds td.n{text-align:right;white-space:nowrap}
+.dot{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--pink);color:#fff;font-size:11px;font-weight:700}
+.src{font-size:13px;color:var(--mute)}
+.pf{display:grid;gap:8px;margin-bottom:6px}
+.chip.pc{color:var(--ink);border-color:var(--line);background:var(--card);min-height:36px;font-size:14px}
+.chip.pc[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:#fff}
+#pq{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;width:min(360px,100%)}
+#pq:focus-visible,.chip.pc:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+</style>
+<div class="ov" id="ov" hidden><div class="pn" role="dialog" aria-modal="true" aria-labelledby="pnT" id="pn"></div></div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const DATA=__DATA__;
+const WIN={last30:'Last 30 days',last90:'Last 90 days',last6m:'Since June'};
+const WCOL={last30:'#ff5c8a',last90:'#8fd3ff',last6m:'#4f7ea8'};
+const CITIES=['Bengaluru','Delhi NCR','Mumbai','Hyderabad','Pune','Chennai','Remote','Other cities','India (city not listed)'];
+const FAMS=['Engineering & Data','Product','Design','Sales, Marketing & Growth','Operations & Business','Other'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=v=>!v?'':v>=1e9?'$'+(v/1e9).toFixed(1)+'B raised':v>=1e6?'$'+Math.round(v/1e6)+'M raised':'$'+Math.round(v/1e3)+'K raised';
+const key=c=>c.domain||c.name;
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtD=s=>{if(!s)return '';const [y,m,d]=s.split('-');return (d?(+d)+' ':'')+MON[(+m)-1]+' '+y};
+const RT={pre_seed:'Pre-seed',seed:'Seed',series_a:'Series A',series_b:'Series B',series_c:'Series C',series_d:'Series D',series_e:'Series E',series_f:'Series F',series_unknown:'Round',angel:'Angel',debt_financing:'Debt',grant:'Grant',convertible_note:'Convertible note',corporate_round:'Corporate round',private_equity:'Private equity',undisclosed:'Undisclosed round',pre_series_a:'Pre-Series A'};
+const rt=r=>RT[r]||String(r||'Round').replace(/_/g,' ');
+let st={city:'Bengaluru',win:'last6m',fam:'All',age:'any',sort:'growth',q:'',starOnly:false,open:{}};
+const SNAP=new Date('2026-12-10T00:00:00').getTime();const ageD=j=>Math.max(0,Math.round((SNAP-new Date(j.d+'T00:00:00').getTime())/864e5));
+const AGE={d14:'14 days',d30:'30 days',any:'Any time'};
+const SORT={growth:'Fastest team growth',recent:'Most recent funding',roles:'Most open roles',raised:'Most raised'};const ageTxt=j=>{const n=ageD(j);return n<1?'posted today':n<7?`posted ${n}d ago`:`posted ${Math.round(n/7)}w ago`};
+let stars=new Set();
+try{stars=new Set(JSON.parse(localStorage.getItem('jrnh-stars')||'[]'));const f=JSON.parse(localStorage.getItem('jrnh-filters')||'null');if(f)Object.assign(st,f,{starOnly:false,open:{}})}catch(e){}
+const save=()=>{try{localStorage.setItem('jrnh-stars',JSON.stringify([...stars]));localStorage.setItem('jrnh-filters',JSON.stringify({city:st.city,win:st.win,fam:st.fam,age:st.age,sort:st.sort}))}catch(e){}};
+const winOk=w=>st.win==='last6m'||(st.win==='last90'?w!=='last6m':w==='last30');
+const ageOk=j=>st.age==='any'||ageD(j)<=(st.age==='d14'?14:30);
+const jobOk=j=>(st.city==='All'||j.city===st.city)&&(st.fam==='All'||j.f===st.fam)&&ageOk(j);
+function filtered(){
+ const q=st.q.trim().toLowerCase();
+ return DATA.map(c=>{
+  if(!winOk(c.window))return null;
+  if(st.starOnly&&!stars.has(key(c)))return null;
+  const hitCo=q&&(c.name.toLowerCase().includes(q)||c.domain.toLowerCase().includes(q)||c.industries.join(' ').toLowerCase().includes(q));
+  const jobs=c.jobs.filter(j=>jobOk(j)&&(!q||hitCo||j.t.toLowerCase().includes(q)));
+  return jobs.length?{c,jobs}:null}).filter(Boolean).sort((a,b)=>{
+  const f={growth:r=>r.c.g6??-1e9,recent:r=>r.c.lastDate||'',roles:r=>r.jobs.length,raised:r=>r.c.raised||0}[st.sort]||(r=>0);
+  const va=f(a),vb=f(b);return va<vb?1:va>vb?-1:b.jobs.length-a.jobs.length});
+}
+function chips(el,list,cur,counts,set){
+ el.innerHTML=list.map(v=>`<button class="chip" data-v="${esc(v)}" aria-pressed="${v===cur}">${esc(WIN[v]||AGE[v]||SORT[v]||v)}${counts?`<small>${counts[v]||0}</small>`:''}</button>`).join('');
+ el.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;set(b.dataset.v);save();render()};
+}
+let openDD=null;
+function closeDD(){if(openDD){openDD.querySelector('.ddm').hidden=true;openDD.querySelector('.ddb').setAttribute('aria-expanded','false');openDD=null}}
+document.addEventListener('click',e=>{if(openDD&&!openDD.contains(e.target))closeDD()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&openDD){const b=openDD.querySelector('.ddb');closeDD();b.focus()}});
+function sel(id,list,cur,lab,set,cnt){const el=document.getElementById(id);const wasOpen=openDD===el;
+ const L=v=>{const s=lab(v);const m=/^(.*) \((\d+)\)$/.exec(s);return m?[m[1],m[2]]:[s,null]};
+ el.innerHTML=`<button type="button" class="ddb" aria-haspopup="listbox" aria-expanded="${wasOpen}"><span>${esc(L(cur)[0])}</span><i></i></button><ul class="ddm" role="listbox" ${wasOpen?'':'hidden'}>${list.map(v=>{const [a,n]=L(v);return `<li role="option" data-v="${esc(v)}" aria-selected="${v===cur}" tabindex="-1">${esc(a)}${n!=null?`<small>${n}</small>`:''}</li>`}).join('')}</ul>`;
+ const btn=el.querySelector('.ddb'),menu=el.querySelector('.ddm');
+ const items=()=>[...menu.querySelectorAll('li')];
+ btn.onclick=e=>{e.stopPropagation();const o=openDD===el;closeDD();if(!o){openDD=el;menu.hidden=false;btn.setAttribute('aria-expanded','true');(menu.querySelector('[aria-selected=true]')||items()[0]).focus()}};
+ btn.onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();btn.click()}};
+ menu.onclick=e=>{const li=e.target.closest('li');if(!li)return;closeDD();set(li.dataset.v);save();render();document.querySelector('#'+id+' .ddb').focus()};
+ menu.onkeydown=e=>{const its=items(),i=its.indexOf(document.activeElement);
+  if(e.key==='ArrowDown'){e.preventDefault();(its[i+1]||its[0]).focus()}else if(e.key==='ArrowUp'){e.preventDefault();(its[i-1]||its[its.length-1]).focus()}
+  else if(e.key==='Enter'||e.key===' '){e.preventDefault();document.activeElement.click()}};
+}
+function render(){
+ const cityCounts={All:0};DATA.forEach(c=>{if(!winOk(c.window))return;c.jobs.forEach(j=>{if((st.fam==='All'||j.f===st.fam)&&ageOk(j)){cityCounts[j.city]=(cityCounts[j.city]||0)+1;cityCounts.All++}})});
+ sel('fCity',['All',...CITIES],st.city,v=>`${v==='All'?'All cities':v} (${cityCounts[v]||0})`,v=>st.city=v);
+ sel('fWin',['last30','last90','last6m'],st.win,v=>WIN[v],v=>st.win=v);
+ sel('fFam',['All',...FAMS],st.fam,v=>v==='All'?'All roles':v,v=>st.fam=v);
+ sel('fAge',['d14','d30','any'],st.age,v=>AGE[v],v=>st.age=v);
+ sel('fSort',Object.keys(SORT),st.sort,v=>SORT[v],v=>st.sort=v);
+ const R=filtered();
+ document.getElementById('nC').firstChild.nodeValue=R.length;
+ document.getElementById('nJ').firstChild.nodeValue=R.reduce((a,r)=>a+r.jobs.length,0);
+ const by={last30:0,last90:0,last6m:0};R.forEach(r=>by[r.c.window]++);const tot=R.length||1;
+ document.getElementById('track').innerHTML=['last30','last90','last6m'].map(w=>`<div class="seg" style="width:${by[w]/tot*100}%;background:${WCOL[w]}"></div>`).join('');
+ document.getElementById('legend').innerHTML=[['last30','Raised in last 30 days'],['last90','30–90 days ago'],['last6m','3–6 months ago']].map(([w,l])=>`<span><i style="background:${WCOL[w]}"></i>${l}: ${by[w]}</span>`).join('');
+ const sb=document.getElementById('showStar');sb.textContent=st.starOnly?`★ Showing my shortlist (${stars.size})`:`★ My shortlist (${stars.size})`;sb.setAttribute('aria-pressed',st.starOnly);
+ document.getElementById('slBar').hidden=!st.starOnly;
+ document.getElementById('slTxt').textContent=stars.size?`Showing only your ${stars.size} starred ${stars.size===1?'company':'companies'}${R.length<stars.size?` (${R.length} match the other filters)`:''}.`:'You haven\'t starred any companies yet. Tap ★ on a card to add it.';
+ document.getElementById('empty').hidden=R.length>0||(st.starOnly&&!stars.size);
+ {const b=document.getElementById('clr');if(b)b.disabled=st.city==='All'&&st.win==='last6m'&&st.fam==='All'&&st.age==='any'&&!st.q&&!st.starOnly}
+ document.getElementById('grid').innerHTML=R.map(({c,jobs})=>{
+  const k=key(c),open=st.open[k],show=open?jobs:jobs.slice(0,5);
+  const wl=c.window==='last30'?'<span class="tag hot">Raised in last 30 days</span>':c.window==='last90'?'<span class="tag warm">Raised 30–90 days ago</span>':'<span class="tag">Raised since June</span>';
+  const last=c.lastDate?`${esc(c.round)}${c.lastAmt?' · '+money(c.lastAmt).replace(' raised',''):''} on ${fmtD(c.lastDate)}`:esc(c.round);
+  return `<article class="card"><div class="ch"><h2><button class="coname" data-d="${esc(k)}">${esc(c.name)}</button></h2><button class="star" data-k="${esc(k)}" aria-pressed="${stars.has(k)}" aria-label="Add ${esc(c.name)} to shortlist">★</button></div>
+  ${c.one?`<p class="one">${esc(c.one)}</p>`:''}
+  <div class="meta">${wl}<span class="tag">${last}</span>${c.raised?`<span class="tag">${money(c.raised).replace(' raised','')} raised in total</span>`:''}${c.headcount?`<span class="tag">${c.headcount} people</span>`:''}${c.g6!=null&&c.g6!==0?`<span class="tag ${c.g6>0?'grow':''}">${c.g6>0?'+':''}${c.g6}% team in 6 mo</span>`:''}</div>
+  <ul>${show.map(j=>`<li><a href="${esc(j.url)}"><span class="rt">${esc(j.t)}</span><span class="rl">${esc(j.city)}${j.wp&&j.wp!=='On-site'?' · '+esc(j.wp):''}<br>${ageTxt(j)}</span></a></li>`).join('')}</ul>
+  ${jobs.length>5?`<button class="more" data-o="${esc(k)}">${open?'Show fewer':`Show all ${jobs.length} roles`}</button>`:''}
+  <div class="row"><button class="askco" data-d="${esc(k)}">Growth and funding</button><button class="askco" data-a="${esc(c.name)}">Ask Claude about ${esc(c.name)}</button></div></article>`}).join('');
+}
+document.getElementById('grid').addEventListener('click',e=>{
+ const s=e.target.closest('.star');if(s){const k=s.dataset.k;stars.has(k)?stars.delete(k):stars.add(k);save();render();return}
+ const m=e.target.closest('.more');if(m){st.open[m.dataset.o]=!st.open[m.dataset.o];render();return}
+ const dd=e.target.closest('[data-d]');if(dd){openPanel(dd.dataset.d);return}
+ const a=e.target.closest('.askco');if(a){ask(`What does ${a.dataset.a} do, in a few words? And what kind of roles are they hiring for?`);document.getElementById('askSec').classList.add('open')}});
+
+/* ---- Ask Claude ---- */
+const logEl=document.getElementById('log'),askq=document.getElementById('askq'),askb=document.getElementById('askb');
+const brief=c=>({name:c.name,website:c.domain||null,what_they_do:c.one||null,latest_round:c.round,latest_round_date:c.lastDate||null,latest_round_usd:c.lastAmt||null,total_raised_usd:c.raised||null,investors:c.investors||[],founded:c.founded||null,headcount:c.headcount||null,team_growth_6m_pct:c.g6??null,industries:c.industries,open_roles:c.jobs.length});
+const tools=[
+ {name:'research_company',description:'Live web research on a company through the Crustdata web search API: returns titles, links and snippets from the web and news. Use when the page data and your own knowledge are not enough to say what a company does, or when asked for recent news. Costs the viewer Crustdata credits, so call it at most once per question.',
+  inputSchema:{type:'object',properties:{name:{type:'string'},website:{type:'string',description:'Company domain if known'}},required:['name']},
+  async execute(i){const s=await crust();
+   const q=`"${i.name}"${i.website?' '+i.website:''} startup what does it do`;
+   const p=await s.crustdata_web_search_v2({params:{query:q,sources:['web'],location:'IN',user_query:'Research '+i.name+' for a job seeker'}});
+   const pp=loose(p);const rs=(pp&&pp.results)||[];
+   return rs.slice(0,8).map(r=>({title:r.title||r.name||'',url:r.url||r.link||'',snippet:String(r.snippet||r.description||r.content||'').slice(0,400),date:r.date||r.published_date||null}))}},
+ {name:'read_web_page',description:'Read the text of one web page (for example a company homepage or an article found by research_company) through the Crustdata web fetch API. Costs the viewer 1 Crustdata credit; use at most once per question and only when snippets are not enough.',
+  inputSchema:{type:'object',properties:{url:{type:'string'}},required:['url']},
+  async execute(i){if(!/^https?:\/\//.test(i.url||''))throw new Error('Give a full http(s) URL');const s=await crust();
+   const p=await s.crustdata_web_fetch_v2({params:{urls:[i.url]}});const pp=loose(p);const r=(Array.isArray(pp)?pp:[]).find(x=>x&&x.success);
+   if(!r)throw new Error('Could not read that page');return {title:r.title,text:String(r.content||'').slice(0,6000)}}},
+ {name:'project_stats',description:'Totals for the whole dataset: companies, roles, counts by city, by role type and by funding window, and the companies with the most open roles.',
+  inputSchema:{type:'object',properties:{}},
+  execute(){const cnt=(f)=>{const o={};DATA.forEach(c=>c.jobs.forEach(j=>{const k=f(j,c);o[k]=(o[k]||0)+1}));return o};
+   const w={};DATA.forEach(c=>{w[WIN[c.window]]=(w[WIN[c.window]]||0)+1});
+   return {companies:DATA.length,roles:DATA.reduce((a,c)=>a+c.jobs.length,0),roles_by_city:cnt(j=>j.city),roles_by_role_type:cnt(j=>j.f),companies_by_funding_window:w,
+    most_roles:[...DATA].sort((a,b)=>b.jobs.length-a.jobs.length).slice(0,10).map(c=>({name:c.name,roles:c.jobs.length,round:c.round})),
+    biggest_raised:[...DATA].filter(c=>c.raised).sort((a,b)=>b.raised-a.raised).slice(0,10).map(c=>({name:c.name,total_raised_usd:c.raised,round:c.round}))}}},
+ {name:'search_roles',description:'Search individual job postings across all companies. Matches roles whose title contains every word of the query (case-insensitive), so call it several times for synonyms (e.g. "AI engineer", "ML engineer", "LLM", "machine learning"). Returns each role with its job link and its company details, sorted as asked. Use this whenever the user wants specific jobs or links.',
+  inputSchema:{type:'object',properties:{query:{type:'string'},city:{type:'string',description:'One of: '+CITIES.join(', ')},role_type:{type:'string',description:'One of: '+FAMS.join(', ')},raised_within:{type:'string',enum:['last30','last90','last6m']},sort_by:{type:'string',enum:['team_growth','latest_funding_date','total_raised','headcount'],description:'Default team_growth'},limit:{type:'integer',description:'Max roles, default 25, at most 60'}}},
+  execute(i){const words=String(i.query||'').toLowerCase().split(/[\s/,-]+/).filter(Boolean);
+   const rows=[];DATA.forEach(c=>{if(i.raised_within&&i.raised_within!=='last6m'&&(i.raised_within==='last90'?c.window==='last6m':c.window!=='last30'))return;
+    c.jobs.forEach(j=>{const tl=j.t.toLowerCase();if(i.city&&j.city!==i.city)return;if(i.role_type&&j.f!==i.role_type)return;
+     if(words.length&&!words.every(w=>new RegExp('(^|[^a-z])'+w.replace(/[^a-z0-9]/g,'')+'([^a-z]|$)').test(tl)))return;
+     rows.push({title:j.t,link:j.url,posted:j.d,days_since_posted:ageD(j),city:j.city,work_type:j.wp||null,company:c.name,website:c.domain||null,what_they_do:c.one||null,team_growth_6m_pct:c.g6??null,headcount:c.headcount||null,latest_round:c.round,latest_round_date:c.lastDate||null,latest_round_usd:c.lastAmt||null,total_raised_usd:c.raised||null})})});
+   const k={team_growth:r=>r.team_growth_6m_pct??-1e9,latest_funding_date:r=>r.latest_round_date||'',total_raised:r=>r.total_raised_usd||0,headcount:r=>r.headcount||0}[i.sort_by||'team_growth'];
+   rows.sort((a,b)=>k(a)<k(b)?1:k(a)>k(b)?-1:0);
+   return {total_matches:rows.length,roles:rows.slice(0,Math.min(i.limit||25,60))}}},
+ {name:'find_companies',description:'Search the companies on this page. All arguments optional. Returns up to 15 matches with round, funding window, size, industries and number of open roles.',
+  inputSchema:{type:'object',properties:{query:{type:'string',description:'Words to match in company name, industry or job titles'},city:{type:'string',description:'One of: '+CITIES.join(', ')},raised_within:{type:'string',enum:['last30','last90','last6m']},role_type:{type:'string',description:'One of: '+FAMS.join(', ')}}},
+  execute(i){const q=(i.query||'').toLowerCase();
+   return DATA.filter(c=>(!i.raised_within||i.raised_within==='last6m'||(i.raised_within==='last90'?c.window!=='last6m':c.window==='last30'))
+    &&c.jobs.some(j=>(!i.city||j.city===i.city)&&(!i.role_type||j.f===i.role_type)&&(!q||j.t.toLowerCase().includes(q)||c.name.toLowerCase().includes(q)||c.industries.join(' ').toLowerCase().includes(q)))).slice(0,15).map(brief)}},
+ {name:'get_company',description:'Full record for one company on this page, including its open roles (title, city, work type).',
+  inputSchema:{type:'object',properties:{name:{type:'string'}},required:['name']},
+  execute(i){const n=(i.name||'').toLowerCase();const c=DATA.find(c=>c.name.toLowerCase()===n)||DATA.find(c=>c.name.toLowerCase().includes(n)||(c.domain&&c.domain.includes(n)));
+   if(!c)throw new Error('No company by that name on this page');return {...brief(c),description:c.desc||null,funding_rounds:c.hist?c.hist.fr:null,headcount_by_month:c.hist?c.hist.ts.filter((x,i,a)=>i%3===0||i===a.length-1):null,roles:c.jobs.slice(0,40).map(j=>({title:j.t,city:j.city,work_type:j.wp||null,role_type:j.f,link:j.url}))}}}
+];
+const SYS=`You are the assistant built into "Rocketship Jobs" (tagline: just raised, now hiring), a page for job seekers in India. Answer any question about the project: what it is, how it was built, where the data comes from, how the filters work, what the numbers show, its limits, and the companies and roles in it. Use the tools for facts and numbers before answering.
+
+About the project:
+- Built by Tejas Lolage (linkedin.com/in/tejaslolage), a forward deployed engineer in Bengaluru.
+- Purpose: help a job seeker shortlist startups in their city that raised money recently and are hiring now. Built as an entry for Crustdata's build challenge.
+- Data: Crustdata's job listings API, queried through the Crustdata MCP connector in Claude, snapshot taken 10 Dec 2026. Included: jobs located in India, added on or after 15 Oct 2026, at companies whose latest funding round is pre-seed to Series E and closed on or after 1 Jun 2026. Excluded: companies over 5,000 people and the talent marketplace Mercor. 420 listings were pulled; after removing duplicates of the same title in the same city, ${DATA.length} companies and ${DATA.reduce((a,c)=>a+c.jobs.length,0)} roles remain.
+- Funding recency ("Raised within"): worked out with free Crustdata aggregation queries that group companies by latest fundraise date into last 30 days (since 10 Nov), 30-90 days, and since June.
+- Cities: job locations were normalised from raw text (e.g. "Bangalore Urban" and "Bengaluru, Karnataka" both become Bengaluru; Noida, Gurugram and Delhi become Delhi NCR). Some listings only say "India".
+- Role types: from Crustdata's job category, with keyword rules on the title when the category was missing or vague.
+- Company details: descriptions, latest round date and amount, investors and 6-month team growth come from Crustdata's company search API; monthly team size and every funding round (for the growth chart) come from Crustdata's company enrich API, saved for the 48 companies that raised in the last 90 days and loaded live for others.
+- Build: Claude pulled and cleaned the data with Python, then built this single HTML page (filters, shortlist saved in the browser, copy shortlist). This chat uses Claude with tools that read the page's own data, plus live web research through the viewer's Crustdata connector (Crustdata web search and web fetch APIs).
+- Known limits: a snapshot, not live; roles may have closed; funding windows rely on Crustdata's latest round date; total raised is lifetime funding in USD; some role types and cities are approximate.
+- Ideas for next steps: live data through the Crustdata API, alerts when a company in your city raises, company news and headcount trends in the chat.
+
+To describe what a company does: first use get_company and what you reliably know. If that is not enough for a confident, specific answer (product, customers, what makes it different), call research_company, and if snippets are thin, read_web_page on its homepage. Then give a clear 2-4 sentence summary and name where it came from (page data, your knowledge, or live web research). If research fails or is unavailable, say so in one line and give your best answer from the page data. Never invent figures, investors or roles. Older postings (more than about 3 weeks) may have closed: prefer recent ones and mention the posted date. Every role has a job link: when you list roles, always put each role's link on its own line right after it, copied exactly from the tool result. For questions about specific jobs, use search_roles, trying a few synonyms before saying there are few matches. For general job-search questions, give brief practical advice. Keep answers short: 2-6 sentences or a short list, plain text, no headings.`;
+let hist=[],busy=false,ctrl=null,sample=null,mcpP=null;
+function loose(p,depth=0){
+ if(p==null||depth>4)return null;
+ if(typeof p==='object'){
+  if(Array.isArray(p))return p;
+  if(Array.isArray(p.content))return loose(p.content.map(x=>x&&x.text||'').join(''),depth+1);
+  if(p.structuredContent)return loose(p.structuredContent,depth+1);
+  if('result' in p)return loose(p.result,depth+1);
+  if('payload' in p)return loose(p.payload,depth+1);
+  if(typeof p.text==='string')return loose(p.text,depth+1);
+  return p}
+ const s=String(p).trim();try{return JSON.parse(s)}catch(e){}
+ const cut=s.search(/\n\s*_credits/);if(cut>0){try{return JSON.parse(s.slice(0,cut).trim())}catch(e){}}
+ const close=s[0]==='['?']':'}';let i=s.lastIndexOf(close);
+ for(let n=0;i>0&&n<60;n++){try{return JSON.parse(s.slice(0,i+1))}catch(e){}i=s.lastIndexOf(close,i-1)}
+ return null}
+async function crust(){if(!mcpP)mcpP=(window.claude&&window.claude.use?window.claude.use('mcp'):Promise.resolve(null));const m=await mcpP;
+ if(!m)throw new Error('Live research needs the Crustdata connector connected in Claude, and permission for this page to use it.');
+ try{return await m.server('Crustdata')}catch(e){throw new Error('Live research unavailable: '+((e&&e.code)||'Crustdata connector not connected'))}}
+const setMsg=(el,txt)=>{el.textContent='';const parts=String(txt).split(/(https?:\/\/[^\s<>"')\]]+)/g);
+ parts.forEach((p,i)=>{if(i%2){const a=document.createElement('a');a.href=p.replace(/[.,;:]+$/,'');a.textContent=p;a.target='_blank';a.rel='noopener';el.appendChild(a)}else if(p)el.appendChild(document.createTextNode(p))})};
+const bubble=(cls,txt)=>{const d=document.createElement('div');d.className='msg '+cls;d.textContent=txt;logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight;return d};
+async function ask(q){
+ q=(q||'').trim();if(!q||busy)return;
+ if(!sample){bubble('a err','Asking Claude only works when this page is opened in Claude.');return}
+ busy=true;askb.disabled=true;askq.value='';askq.style.height='';bubble('u',q);const out=bubble('a','Thinking…');
+ hist.push({role:'user',content:hist.length?q:SYS+'\n\nQuestion: '+q});
+ ctrl=new AbortController();
+ try{const r=await sample(hist,{tools,cache:false,signal:ctrl.signal,onText:({text})=>{setMsg(out,text)}});
+  setMsg(out,r.text||'(no answer)');hist.push({role:'assistant',content:r.text||''});if(hist.length>12)hist=[hist[0],...hist.slice(-10)];}
+ catch(e){hist.pop();out.classList.add('err');out.textContent=e&&e.code==='rate_limited'?'Too many questions at once. Wait a moment and try again.':e&&e.code==='not_granted'?'Claude access was not allowed for this page.':'Something went wrong. Please try again.'}
+ busy=false;askb.disabled=false;
+}
+document.getElementById('askFab').onclick=()=>{document.getElementById('askSec').classList.add('open');askq.focus()};
+document.getElementById('askX').onclick=()=>document.getElementById('askSec').classList.remove('open');
+const fit=()=>{askq.style.height='auto';askq.style.height=Math.min(askq.scrollHeight+2,200)+'px'};
+askq.addEventListener('input',fit);
+askq.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask(askq.value)}});
+document.getElementById('askf').addEventListener('submit',e=>{e.preventDefault();ask(askq.value)});
+const SUG=['How was this built?','Which city has the most roles?','What does Astrobase do?','Top AI engineer jobs by team growth, with links'];
+const sg=document.getElementById('sugg');sg.innerHTML=SUG.map(s=>`<button type="button">${esc(s)}</button>`).join('');
+sg.addEventListener('click',e=>{const b=e.target.closest('button');if(b)ask(b.textContent)});
+(window.claude&&window.claude.use?window.claude.use('sample'):Promise.resolve(null)).then(s=>{sample=s;if(!s){document.getElementById('askNote').textContent='Open this page in Claude to ask questions about this project.'}}).catch(()=>{});
+document.getElementById('q').addEventListener('input',e=>{st.q=e.target.value;render()});
+document.getElementById('showStar').onclick=()=>{st.starOnly=!st.starOnly;render()};
+document.getElementById('slOff').onclick=()=>{st.starOnly=false;render()};
+const toast=t=>{const el=document.getElementById('toast');el.textContent=t;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),2200)};
+
+/* ---- Company panel ---- */
+const ov=document.getElementById('ov'),pn=document.getElementById('pn');let ro=null,lastFocus=null;
+function closePanel(){ov.hidden=true;if(ro){ro.disconnect();ro=null}if(lastFocus)lastFocus.focus()}
+ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('.x'))closePanel()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)closePanel()});
+function chart(h){
+ const s=pn.querySelector('#gsvg');if(!s)return;
+ const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;const L=44,R=14,T=16,B=30;
+  const pts=h.ts.map(([m,v])=>[new Date(m+'-15').getTime(),v]);const fr=h.fr.filter(f=>f.d).map(f=>[new Date(f.d).getTime(),f]);
+  if(!pts.length){s.innerHTML='';return}
+  const t0=Math.min(pts[0][0],...fr.map(f=>f[0])),t1=Math.max(pts[pts.length-1][0],...fr.map(f=>f[0]));const vmax=Math.max(...pts.map(p=>p[1]))*1.12||1;
+  const x=t=>L+(t-t0)/((t1-t0)||1)*(W-L-R),y=v=>T+(1-v/vmax)*(H-T-B);
+  const ln=pts.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+' '+y(p[1]).toFixed(1)).join('');
+  const area=ln+`L${x(pts[pts.length-1][0]).toFixed(1)} ${H-B}L${x(pts[0][0]).toFixed(1)} ${H-B}Z`;
+  const yt=[0,.5,1].map(f=>Math.round(vmax/1.12*f));const y0=new Date(t0).getFullYear(),y1=new Date(t1).getFullYear();
+  const xt=[];for(let yy=y0+1;yy<=y1;yy++){const tt=new Date(yy+'-01-01').getTime();if(tt>t0&&tt<t1)xt.push([tt,yy])}
+  const step=W<520&&xt.length>3?2:1;
+  const near=t=>{let b=pts[0];for(const p of pts)if(Math.abs(p[0]-t)<Math.abs(b[0]-t))b=p;return b[1]};
+  const DAY=864e5*45,inR=tt=>tt>=pts[0][0]-DAY&&tt<=pts[pts.length-1][0]+DAY;
+  const my=tt=>inR(tt)?y(near(tt)):H-B-12;
+  const gap=pts[0][0]-t0>864e5*120;const fd=new Date(pts[0][0]);
+  s._g={pts,fr,x,y,L,R,T,B,W,H};
+  s.innerHTML=`${yt.map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" stroke-opacity=".12"/><text x="${L-6}" y="${y(v)+4}" font-size="12" text-anchor="end" fill="currentColor" fill-opacity=".6">${v}</text>`).join('')}
+  ${xt.filter((_,i)=>i%step===0).map(([tt,yy])=>`<text x="${x(tt)}" y="${H-10}" font-size="12" text-anchor="middle" fill="currentColor" fill-opacity=".6">${yy}</text>`).join('')}
+  ${gap?`<rect x="${L}" y="${T}" width="${Math.max(0,x(pts[0][0])-L)}" height="${H-T-B}" fill="currentColor" fill-opacity=".05"/>${x(pts[0][0])-L>120?`<text x="${(L+x(pts[0][0]))/2}" y="${T+18}" font-size="12" text-anchor="middle" fill="currentColor" fill-opacity=".55">No team data before ${MON[fd.getMonth()]} ${fd.getFullYear()}</text>`:''}`:''}
+  <path d="${area}" fill="#8fd3ff" fill-opacity=".25"/><path d="${ln}" fill="none" stroke="#2b8fd6" stroke-width="2.5"/>
+  ${fr.map(([tt,f],i)=>`<line x1="${x(tt)}" x2="${x(tt)}" y1="${T}" y2="${H-B}" stroke="#ff5c8a" stroke-dasharray="4 3" stroke-opacity=".7"/><circle cx="${x(tt)}" cy="${my(tt)}" r="9" fill="${inR(tt)?'#ff5c8a':'var(--card)'}" stroke="#ff5c8a" stroke-width="2"/><text x="${x(tt)}" y="${my(tt)+4}" font-size="10.5" font-weight="700" text-anchor="middle" fill="${inR(tt)?'#fff':'#ff5c8a'}">${i+1}</text>`).join('')}`};
+ ro=new ResizeObserver(draw);ro.observe(s);draw();
+ const fig=s.parentElement;let tip=fig.querySelector('.tip');if(!tip){tip=document.createElement('div');tip.className='tip';tip.hidden=true;fig.appendChild(tip)}
+ const NS='http://www.w3.org/2000/svg';
+ const hide=()=>{tip.hidden=true;const g=s.querySelector('#hov');if(g)g.remove()};
+ const move=e=>{const G=s._g;if(!G||!G.pts.length)return;const rc=s.getBoundingClientRect();const mx=e.clientX-rc.left;
+  if(mx<G.L-10||mx>G.W-G.R+10){hide();return}
+  let b=G.pts[0];for(const p of G.pts)if(Math.abs(G.x(p[0])-mx)<Math.abs(G.x(b[0])-mx))b=p;
+  const px=G.x(b[0]),py=G.y(b[1]);const dt=new Date(b[0]);const mk=MON[dt.getMonth()]+' '+dt.getFullYear();
+  const fs=G.fr.filter(([tt])=>{const d=new Date(tt);return d.getFullYear()===dt.getFullYear()&&d.getMonth()===dt.getMonth()});
+  let g=s.querySelector('#hov');if(!g){g=document.createElementNS(NS,'g');g.id='hov';s.appendChild(g)}
+  g.innerHTML=`<line x1="${px}" x2="${px}" y1="${G.T}" y2="${G.H-G.B}" stroke="currentColor" stroke-opacity=".35"/><line x1="${G.L}" x2="${G.W-G.R}" y1="${py}" y2="${py}" stroke="currentColor" stroke-opacity=".2" stroke-dasharray="3 3"/><circle cx="${px}" cy="${py}" r="5.5" fill="#2b8fd6" stroke="#fff" stroke-width="2"/>`;
+  tip.innerHTML=`<b>${esc(mk)}</b><br>${esc(b[1])} people${fs.map(([,f])=>`<br><span style="color:#ff5c8a">● ${esc(rt(f.r))}${f.a?' · '+esc(money(f.a).replace(' raised','')):''}</span>`).join('')}`;
+  tip.hidden=false;const tw=tip.offsetWidth,th=tip.offsetHeight;
+  let lx=px+12;if(lx+tw>G.W-4)lx=px-tw-12;let ly=py-th-10;if(ly<4)ly=py+12;
+  tip.style.left=lx+'px';tip.style.top=ly+'px'};
+ s.onpointermove=move;s.onpointerdown=move;s.onpointerleave=hide;
+}
+function growthHTML(h){
+ const fr=h.fr.filter(f=>f.d);
+ return `<div class="fig"><svg id="gsvg" role="img" aria-label="Team size by month with funding rounds marked"></svg></div>
+ <p class="src">Blue: team size by month. Pink markers: funding rounds, numbered as in the table. Hollow markers are rounds from before team data starts.</p>
+ ${fr.length?`<table class="rounds"><thead><tr><th></th><th>Date</th><th>Round</th><th class="n">Amount</th><th>Led by / investors</th></tr></thead><tbody>${fr.map((f,i)=>`<tr><td><span class="dot">${i+1}</span></td><td>${esc(fmtD(f.d))}</td><td>${esc(rt(f.r))}</td><td class="n">${f.a?esc(money(f.a).replace(' raised','')):'Undisclosed'}</td><td>${esc(f.l||'')}</td></tr>`).join('')}</tbody></table>`:'<p class="src">No individual funding rounds recorded.</p>'}`;
+}
+async function liveGrowth(c){
+ const box=pn.querySelector('#gbox');box.innerHTML='<p class="src">Loading from Crustdata…</p>';
+ try{const s=await crust();const p=loose(await s.crustdata_company_enrich_v2({params:{domains:[c.domain],fields:['headcount','funding'],user_query:'Growth chart for '+c.name}}));
+  const cd=p&&p[0]&&p[0].matches&&p[0].matches[0]&&p[0].matches[0].company_data;if(!cd)throw new Error('No data returned');
+  const m={};((cd.headcount||{}).timeseries||[]).forEach(q=>{if(q.employee_count!=null)m[q.date.slice(0,7)]=q.employee_count});
+  c.hist={ts:Object.entries(m).sort(),fr:((cd.funding||{}).milestones||[]).filter(x=>!x.is_fund).map(x=>({d:(x.funding_date||x.date||'').slice(0,10),a:x.amount_usd,r:x.round_type,l:x.lead_investors||x.investors})).sort((a,b)=>a.d<b.d?-1:1)};
+  box.innerHTML=growthHTML(c.hist);chart(c.hist)}
+ catch(e){box.innerHTML=`<p class="src">${esc(e.message||'Could not load the chart.')}</p>`}
+}
+function openPanel(k){
+ const c=DATA.find(x=>key(x)===k);if(!c)return;lastFocus=document.activeElement;
+ pn.innerHTML=`<button class="x" aria-label="Close">✕</button><h2 id="pnT">${esc(c.name)}</h2>
+ <p>${c.domain?`<a href="https://${esc(c.domain)}">${esc(c.domain)}</a>`:''}${c.founded?` · founded ${esc(c.founded)}`:''}${c.headcount?` · ${esc(c.headcount)} people`:''}${c.g6!=null?` · ${c.g6>0?'+':''}${esc(c.g6)}% team in 6 months`:''}</p>
+ ${c.desc?`<p>${esc(c.desc.length>600?c.desc.slice(0,597).replace(/\s+\S*$/,'')+'…':c.desc)}</p>`:''}
+ <h3>Latest funding</h3><p>${esc(c.round)}${c.lastAmt?', '+esc(money(c.lastAmt).replace(' raised','')):''}${c.lastDate?' on '+esc(fmtD(c.lastDate)):''}${c.raised?`. ${esc(money(c.raised))} in total.`:''}</p>
+ ${c.investors&&c.investors.length?`<p class="src">Investors include ${esc(c.investors.join(', '))}.</p>`:''}
+ <h3>Team growth and funding rounds</h3><div id="gbox">${c.hist?growthHTML(c.hist):c.domain?`<p class="src">Growth history isn't saved for this company yet.</p><button class="btn" id="gload">Load from Crustdata (uses 2 credits)</button>`:'<p class="src">No growth history available.</p>'}</div>
+ <h3>Open roles (${c.jobs.length})</h3>
+ <div class="pf"><div class="row" id="pCity"></div><div class="row" id="pFam"></div><div class="row"><input id="pq" type="search" placeholder="Search these roles"><button class="chip pc" id="pclr">Clear filters</button></div></div>
+ <p class="src" id="pCount"></p><ul id="pRoles"></ul>`;
+ ov.hidden=false;pn.scrollTop=0;pn.querySelector('.x').focus();
+ if(c.hist)chart(c.hist);
+ const gl=pn.querySelector('#gload');if(gl)gl.onclick=()=>liveGrowth(c);
+ const cities=['All',...CITIES.filter(x=>c.jobs.some(j=>j.city===x))],fams=['All',...FAMS.filter(x=>c.jobs.some(j=>j.f===x))];
+ const ps={city:cities.includes(st.city)?st.city:'All',fam:fams.includes(st.fam)?st.fam:'All',q:''};
+ const pchips=(el,list,cur,cnt,set)=>{el.innerHTML=list.map(v=>`<button class="chip pc" data-v="${esc(v)}" aria-pressed="${v===cur}">${esc(v)}<small>${cnt(v)}</small></button>`).join('');
+  el.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;set(b.dataset.v);rr()}};
+ const rr=()=>{const q=ps.q.trim().toLowerCase();
+  const okC=j=>ps.city==='All'||j.city===ps.city,okF=j=>ps.fam==='All'||j.f===ps.fam,okQ=j=>!q||j.t.toLowerCase().includes(q);
+  pchips(pn.querySelector('#pCity'),cities,ps.city,v=>c.jobs.filter(j=>(v==='All'||j.city===v)&&okF(j)&&okQ(j)).length,v=>ps.city=v);
+  pchips(pn.querySelector('#pFam'),fams,ps.fam,v=>c.jobs.filter(j=>(v==='All'||j.f===v)&&okC(j)&&okQ(j)).length,v=>ps.fam=v);
+  const js=c.jobs.filter(j=>okC(j)&&okF(j)&&okQ(j));
+  pn.querySelector('#pCount').textContent=`Showing ${js.length} of ${c.jobs.length} roles`;
+  pn.querySelector('#pRoles').innerHTML=js.length?js.map(j=>`<li><a href="${esc(j.url)}"><span class="rt">${esc(j.t)}</span><span class="rl">${esc(j.city)}${j.wp&&j.wp!=='On-site'?' · '+esc(j.wp):''}<br>${ageTxt(j)}</span></a></li>`).join(''):'<li class="src">No roles match these filters.</li>'};
+ pn.querySelector('#pq').addEventListener('input',e=>{ps.q=e.target.value;rr()});
+ pn.querySelector('#pclr').onclick=()=>{ps.city='All';ps.fam='All';ps.q='';pn.querySelector('#pq').value='';rr()};
+ rr();
+}
+
+/* ---- Resizable chat ---- */
+{const rz=document.getElementById('rz'),root=document.documentElement;
+ const clampW=w=>Math.round(Math.max(300,Math.min(w,Math.min(820,innerWidth-420))));
+ const setW=(w,save)=>{w=clampW(w);root.style.setProperty('--cw',w+'px');rz.setAttribute('aria-valuenow',w);if(save){try{localStorage.setItem('jrnh-cw',w)}catch(e){}}};
+ try{const s=+localStorage.getItem('jrnh-cw');if(s)setW(s,false)}catch(e){}
+ rz.addEventListener('pointerdown',e=>{e.preventDefault();rz.setPointerCapture(e.pointerId);rz.classList.add('on');document.body.classList.add('rzing')});
+ rz.addEventListener('pointermove',e=>{if(rz.hasPointerCapture(e.pointerId))setW(innerWidth-e.clientX,false)});
+ const end=e=>{if(!rz.classList.contains('on'))return;rz.classList.remove('on');document.body.classList.remove('rzing');setW(innerWidth-e.clientX,true)};
+ rz.addEventListener('pointerup',end);rz.addEventListener('pointercancel',end);
+ rz.addEventListener('dblclick',()=>setW(400,true));
+ rz.addEventListener('keydown',e=>{const cur=parseInt(getComputedStyle(root).getPropertyValue('--cw'))||400;
+  if(e.key==='ArrowLeft'){setW(cur+24,true);e.preventDefault()}else if(e.key==='ArrowRight'){setW(cur-24,true);e.preventDefault()}});
+ addEventListener('resize',()=>{const cur=parseInt(getComputedStyle(root).getPropertyValue('--cw'));if(cur)setW(cur,false)});}
+
+const isDefault=()=>st.city==='All'&&st.win==='last6m'&&st.fam==='All'&&st.age==='any'&&!st.q&&!st.starOnly;
+const clearAll=()=>{Object.assign(st,{city:'All',win:'last6m',fam:'All',age:'any',q:'',starOnly:false});document.getElementById('q').value='';save();render()};
+document.getElementById('clr').onclick=clearAll;document.getElementById('clr2').onclick=clearAll;
+
+render();
+}
+</script>
+</body></html>
