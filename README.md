@@ -20,6 +20,11 @@ Just raised, now hiring. A job board for India that lists startups which raised 
 
 Replace `__DATA__` in `template.html` with the JSON from `data/companies.json` (escape `<` as `<`) and save as `index.html`.
 
+## Database (Supabase)
+
+- `supabase/migrations/0001_init.sql`: tables for companies, funding rounds, monthly headcount and jobs, with public read-only access (Row Level Security).
+- `scripts/seed.py`: loads `data/companies.json` into the database. Run with `DATABASE_URL` set to the Supabase connection string (never commit it).
+
 ## Deploy
 
 It's a static site: `index.html` at the repo root, no build step. On Vercel, import the repo with Framework Preset "Other" and leave the build command empty.
