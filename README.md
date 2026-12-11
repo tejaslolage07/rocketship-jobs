@@ -6,6 +6,8 @@ Just raised, now hiring. A job board for India that lists startups which raised 
 
 - `index.html`: the full single-page app, with data embedded. Open it in a browser.
 - `template.html`: the same page with a `__DATA__` placeholder, for rebuilding with fresh data.
+- `pricing.html`: pricing for job seekers and recruiting agencies, with monthly/yearly billing and six currencies.
+- `buy.html`: checkout preview. No payment provider is connected yet; nothing is charged or sent.
 - `data/companies.json`: the dataset (110 companies, 378 roles) as of 10 Dec 2026.
 
 ## Data

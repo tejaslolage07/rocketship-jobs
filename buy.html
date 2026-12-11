@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Checkout · Rocketship Jobs</title>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sea:#0a2540;--sky:#8fd3ff;--pink:#ff5c8a;--bg:light-dark(#f6f9fc,#071a2e);--card:light-dark(#fff,#0e2a47);--ink:light-dark(#0a2540,#e9f4ff);--mute:light-dark(#4a6079,#9fb7cf);--line:light-dark(#dbe5ef,#1d3d5f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:1000px;margin:0 auto;padding:0 max(4vw,16px)}
+nav{background:var(--sea);color:#fff}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px}
+nav .brand{font-weight:700;text-decoration:none;font-size:18px}.brand b{color:var(--sky)}
+nav .links{display:flex;gap:6px}nav .links a{text-decoration:none;padding:8px 12px;border-radius:8px;color:#cfe3f5}nav .links a:hover{background:#0e3156;color:#fff}
+.preview{background:light-dark(#fff0f4,#3a1626);border:1px solid var(--pink);border-radius:12px;padding:10px 14px;margin:22px 0 0;font-size:15px}
+h1{font-weight:300;font-size:clamp(28px,3.4vw,40px);line-height:1.1;margin:22px 0 18px}
+h1 b{font-weight:700}
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;align-items:start;padding-bottom:48px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.card h2{font-size:19px;margin:0 0 14px}
+form{display:grid;gap:14px}
+label{display:grid;gap:5px;font-size:14px;font-weight:600}
+label span{font-weight:400;color:var(--mute)}
+input,select{min-height:46px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:16px "Hanken Grotesk",system-ui,sans-serif}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:480px){.row2{grid-template-columns:1fr}}
+.seg{display:inline-flex;padding:4px;border-radius:999px;background:var(--bg);border:1px solid var(--line);gap:4px;width:max-content}
+.seg button{min-height:38px;padding:6px 16px;border-radius:999px;border:0;background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sea);color:#fff;font-weight:600}
+.cur{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:15px "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
+.pay{min-height:52px;border-radius:12px;border:0;background:var(--pink);color:#fff;font:700 17px "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
+.small{font-size:13px;color:var(--mute);margin:0}
+.sum dl{display:grid;grid-template-columns:1fr auto;gap:8px 12px;margin:0}
+.sum dt{color:var(--mute)}.sum dd{margin:0;text-align:right;white-space:nowrap}
+.sum .tot{border-top:1px solid var(--line);padding-top:10px;font-weight:700;font-size:20px;color:var(--ink)}
+.sum ul{margin:14px 0 0;padding-left:18px;color:var(--mute);font-size:14px}
+.done{display:none;text-align:center;padding:30px 10px}
+.done h2{font-size:24px}
+.agency-only[hidden]{display:none}
+</style></head><body>
+<nav><div class="wrap"><a class="brand" href="/">Rocketship <b>Jobs</b></a><div class="links"><a href="/">Job board</a><a href="/pricing.html">Pricing</a></div></div></nav>
+<main class="wrap">
+<p class="preview"><b>Checkout preview.</b> Payments aren't live yet. Nothing will be charged, and no payment details are collected on this page.</p>
+<h1>Complete your <b id="planTitle">order</b></h1>
+<div class="grid">
+<section class="card" id="formCard">
+ <h2>Your details</h2>
+ <form id="f" novalidate>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><div class="seg" role="group" aria-label="Billing period"><button type="button" id="bM" aria-pressed="true">Monthly</button><button type="button" id="bY" aria-pressed="false">Yearly (2 months free)</button></div><select id="cur" class="cur" aria-label="Currency"></select></div>
+  <div class="row2"><label>Full name<input id="name" autocomplete="name" required></label><label>Work email<input id="email" type="email" autocomplete="email" required></label></div>
+  <div class="agency-only" id="agencyFields" hidden>
+   <div class="row2"><label>Agency name<input id="org" autocomplete="organization"></label><label>Seats<select id="seats"><option>1</option><option>2</option><option selected>3</option><option>5</option><option>10</option></select></label></div>
+   <label style="margin-top:14px">GSTIN <span>(optional, for a GST invoice)</span><input id="gst" maxlength="15" placeholder="e.g. 29ABCDE1234F1Z5"></label>
+  </div>
+  <label id="stateWrap">Billing state<select id="state"><option>Karnataka</option><option>Maharashtra</option><option>Delhi</option><option>Telangana</option><option>Tamil Nadu</option><option>Haryana</option><option>Uttar Pradesh</option><option>Other</option></select></label>
+  <button class="pay" type="submit" id="payBtn">Continue to payment</button>
+  <p class="small">Payment will be handled by Razorpay (UPI, cards, netbanking in India; international cards elsewhere) once checkout goes live.</p>
+ </form>
+ <div class="done" id="done"><h2>Thanks, you're on the list</h2><p>Payments aren't live yet, so nothing was charged. Your details weren't sent anywhere from this preview.</p><p><a href="/">Back to the job board</a></p></div>
+</section>
+<aside class="card sum">
+ <h2>Order summary</h2>
+ <dl id="sum"></dl>
+ <ul id="feat"></ul>
+ <p class="small" style="margin-top:14px"><a href="/pricing.html">Change plan</a></p>
+</aside>
+</div>
+</main>
+<script>
+{
+const P={pro:{name:'Pro',m:399,agency:false,feat:['Daily updates, closed roles removed','Funding and hiring alerts','Unlimited AI research','Roles ranked against your resume']},
+ starter:{name:'Client Finder',m:14999,agency:true,seatsFixed:1,feat:['Funded startups with hiring volume','Decision-makers to contact','CSV export']},
+ growth:{name:'Agency Growth',m:34999,agency:true,seatsIncluded:3,extra:9999,feat:['3 seats included','Same-day funding alerts','Verified work emails','CRM sync']},
+ enterprise:{name:'Enterprise',m:null,agency:true,feat:['Unlimited seats','API access','Custom alerts and scoring']}};
+const q=new URLSearchParams(location.search);const id=P[q.get('plan')]?q.get('plan'):'pro';const p=P[id];
+let yearly=q.get('billing')==='yearly';
+const CUR={INR:{pro:399,starter:14999,growth:34999,extra:9999},USD:{pro:9,starter:199,growth:449,extra:129},EUR:{pro:9,starter:189,growth:419,extra:119},GBP:{pro:8,starter:159,growth:359,extra:99},SGD:{pro:12,starter:269,growth:599,extra:169},AED:{pro:35,starter:729,growth:1649,extra:469}};
+const CURNAME={INR:'₹ INR',USD:'$ USD',EUR:'€ EUR',GBP:'£ GBP',SGD:'S$ SGD',AED:'AED'};
+const guessCur=()=>{try{const s=localStorage.getItem('rj-cur');if(s&&CUR[s])return s}catch(e){}const tz=(Intl.DateTimeFormat().resolvedOptions().timeZone||'');
+ if(tz==='Asia/Kolkata'||tz==='Asia/Calcutta')return 'INR';if(tz==='Asia/Singapore')return 'SGD';if(tz==='Asia/Dubai')return 'AED';if(tz==='Europe/London')return 'GBP';if(tz.startsWith('Europe/'))return 'EUR';return 'USD'};
+const fmt=(n,c)=>new Intl.NumberFormat(c==='INR'?'en-IN':'en',{style:'currency',currency:c,maximumFractionDigits:c==='INR'?0:2,minimumFractionDigits:0}).format(n);
+const taxNote=c=>c==='INR'?'+ 18% GST':'+ local taxes where applicable';
+let cur=CUR[(new URLSearchParams(location.search)).get('cur')]?(new URLSearchParams(location.search)).get('cur'):guessCur();
+const $=s=>document.getElementById(s);
+$('planTitle').textContent=p.name+' order';
+if(p.agency){$('agencyFields').hidden=false;if(p.seatsFixed){$('seats').value='1';$('seats').disabled=true}}
+$('feat').innerHTML=p.feat.map(f=>`<li>${f}</li>`).join('');
+function calc(){
+ $('bM').setAttribute('aria-pressed',!yearly);$('bY').setAttribute('aria-pressed',yearly);
+ if(p.m===null){$('sum').innerHTML='<dt>Plan</dt><dd>Enterprise</dd><dt>Price</dt><dd>Custom quote</dd>';$('payBtn').textContent='Request a quote';return}
+ const seats=+$('seats').value||1;const pr=CUR[cur];let base=pr[id];
+ if(p.seatsIncluded&&seats>p.seatsIncluded)base+=(seats-p.seatsIncluded)*pr.extra;
+ const sub=yearly?base*10:base,isIN=cur==='INR',tax=isIN?sub*0.18:0;
+ $('stateWrap').style.display=isIN?'':'none';const g=document.getElementById('gst');if(g)g.closest('label').style.display=isIN?'':'none';
+ $('sum').innerHTML=`<dt>Plan</dt><dd>${p.name}</dd><dt>Billing</dt><dd>${yearly?'Yearly':'Monthly'}</dd>${p.agency?`<dt>Seats</dt><dd>${seats}</dd>`:''}<dt>Subtotal</dt><dd>${fmt(sub,cur)}</dd>${isIN?`<dt>GST (18%)</dt><dd>${fmt(tax,cur)}</dd>`:`<dt>Tax</dt><dd>Calculated at payment</dd>`}<dt class="tot">Total</dt><dd class="tot">${fmt(sub+tax,cur)}${isIN?'':'+'}</dd>`;
+ $('payBtn').textContent=`Continue to payment · ${fmt(sub+tax,cur)}`;
+}
+{const s=$('cur');s.innerHTML=Object.keys(CUR).map(c=>`<option value="${c}"${c===cur?' selected':''}>${CURNAME[c]}</option>`).join('');s.onchange=()=>{cur=s.value;try{localStorage.setItem('rj-cur',cur)}catch(e){}calc()}}
+$('bM').onclick=()=>{yearly=false;calc()};$('bY').onclick=()=>{yearly=true;calc()};$('seats').onchange=calc;
+$('f').addEventListener('submit',e=>{e.preventDefault();
+ const n=$('name'),em=$('email');
+ for(const el of [n,em]){el.setCustomValidity('');}
+ if(!n.value.trim()){n.setCustomValidity('Please enter your name');n.reportValidity();return}
+ if(!em.checkValidity()||!em.value){em.setCustomValidity('Please enter a valid email');em.reportValidity();return}
+ $('f').style.display='none';$('formCard').querySelector('h2').style.display='none';$('done').style.display='block'});
+calc();
+}
+</script>
+</body></html>

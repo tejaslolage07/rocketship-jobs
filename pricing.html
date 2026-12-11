@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pricing · Rocketship Jobs</title>
+<meta name="description" content="Rocketship Jobs pricing for job seekers and recruiting agencies.">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sea:#0a2540;--sky:#8fd3ff;--pink:#ff5c8a;--bg:light-dark(#f6f9fc,#071a2e);--card:light-dark(#fff,#0e2a47);--ink:light-dark(#0a2540,#e9f4ff);--mute:light-dark(#4a6079,#9fb7cf);--line:light-dark(#dbe5ef,#1d3d5f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+nav{background:var(--sea);color:#fff}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px}
+nav .brand{font-weight:700;text-decoration:none;font-size:18px}.brand b{color:var(--sky)}
+nav .links{display:flex;gap:6px}
+nav .links a{text-decoration:none;padding:8px 12px;border-radius:8px;color:#cfe3f5}
+nav .links a[aria-current=page],nav .links a:hover{background:#0e3156;color:#fff}
+header{background:var(--sea);color:#fff;padding:28px 0 40px;text-align:center}
+h1{font-weight:300;font-size:clamp(30px,4vw,46px);line-height:1.08;margin:0 0 10px;text-wrap:balance}
+h1 b{font-weight:700;color:var(--sky)}
+header p{color:#cfe3f5;max-width:62ch;margin:0 auto 22px}
+.seg{display:inline-flex;padding:4px;border-radius:999px;background:#0e3156;border:1px solid #2b5277;gap:4px}
+.seg button{min-height:44px;padding:8px 20px;border-radius:999px;border:0;background:transparent;color:#cfe3f5;font:inherit;font-weight:600;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sky);color:var(--sea)}
+.seg button:focus-visible,.bill button:focus-visible,.cta:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.bill{display:flex;justify-content:center;align-items:center;gap:10px;margin:28px 0 8px;font-size:15px;color:var(--mute)}
+.bill button{min-height:40px;padding:6px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.bill button[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:#fff}
+.cur{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:15px "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
+.save{color:light-dark(#0b5c34,#8fe3b5);font-weight:600}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px;padding:18px 0 40px}
+.plan{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:14px;position:relative}
+.plan.pop{border:2px solid var(--pink);box-shadow:0 12px 30px rgba(255,92,138,.15)}
+.badge{position:absolute;top:-12px;left:24px;background:var(--pink);color:#fff;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px}
+.plan h2{margin:0;font-size:22px}
+.plan .for{margin:0;color:var(--mute);font-size:15px}
+.price{font-size:38px;font-weight:700;line-height:1}
+.price small{font-size:15px;font-weight:400;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin:-6px 0 0}
+.plan ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;flex:1}
+.plan li{padding-left:26px;position:relative;font-size:15px}
+.plan li::before{content:"";position:absolute;left:4px;top:7px;width:10px;height:6px;border-left:2px solid var(--pink);border-bottom:2px solid var(--pink);transform:rotate(-45deg)}
+.cta{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;background:var(--sea);color:#fff;text-decoration:none;font-weight:700}
+.plan.pop .cta{background:var(--pink)}
+.cta.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.faq{padding:0 0 56px}
+.faq h2{font-size:24px;margin:0 0 12px}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:600}
+details p{margin:10px 0 0;color:var(--mute)}
+footer{border-top:1px solid var(--line);padding:22px 0 36px;color:var(--mute);font-size:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<nav><div class="wrap"><a class="brand" href="/">Rocketship <b>Jobs</b></a><div class="links"><a href="/">Job board</a><a href="/pricing.html" aria-current="page">Pricing</a></div></div></nav>
+<header><div class="wrap">
+<h1>Pick your <b>launch plan</b></h1>
+<p>Job seekers find startups that just raised and are hiring. Recruiting agencies find those same startups as clients, the week they get funded.</p>
+<div class="seg" role="group" aria-label="Who is this for"><button id="tCand" aria-pressed="true">I'm a job seeker</button><button id="tAgency" aria-pressed="false">I'm a recruiting agency</button></div>
+</div></header>
+<main class="wrap">
+<div class="bill" role="group" aria-label="Billing period"><button id="bM" aria-pressed="true">Monthly</button><button id="bY" aria-pressed="false">Yearly</button><span class="save">2 months free on yearly</span><label class="sr" for="cur" style="position:absolute;left:-9999px">Currency</label><select id="cur" class="cur" aria-label="Currency"></select></div>
+<div class="plans" id="plans"></div>
+<section class="faq">
+<h2>Questions</h2>
+<details><summary>Where does the data come from?</summary><p>Company, funding, team-size and job data comes from Crustdata's APIs, refreshed regularly. Each role shows when it was posted, and closed roles are removed as we detect them.</p></details>
+<details><summary>Can I cancel anytime?</summary><p>Yes. Monthly plans can be cancelled at any time and stay active until the end of the billing period.</p></details>
+<details><summary>Which currencies can I pay in?</summary><p>Indian rupees, US dollars, euros, pounds, Singapore dollars and UAE dirhams. Pick yours with the currency menu; we guess it from your time zone.</p></details>
+<details><summary>Do prices include tax?</summary><p>No. In India, 18% GST is added at checkout and agencies can add their GSTIN for invoices. Elsewhere, local taxes are added where they apply.</p></details>
+<details><summary>Is payment live?</summary><p>Not yet. Checkout is a preview: nothing is charged and no payment details are collected.</p></details>
+</section>
+</main>
+<footer><div class="wrap">Rocketship Jobs · Built by Tejas Lolage with <a href="https://app.crustdata.com">Crustdata</a> data. Prices shown are a preview and may change before launch.</div></footer>
+<script>
+{
+const PLANS={
+ cand:[
+  {id:'free',name:'Free',for:'Browse and shortlist',m:0,feat:['Weekly snapshot of funded startups that are hiring','All filters, sorting and growth charts','Shortlist up to 10 companies','5 AI questions a month'],cta:'Start free',href:'/'},
+  {id:'pro',name:'Pro',for:'For an active job search',m:399,pop:true,feat:['Daily updates, with closed roles removed','Alerts when a startup in your city raises and posts your kind of role','Unlimited AI research on any company','Roles ranked against your resume','Hiring manager or team lead for each role'],cta:'Get Pro'}
+ ],
+ agency:[
+  {id:'starter',name:'Client Finder',for:'For a solo recruiter',m:14999,feat:['Every startup that raised in the last 90 days, with hiring volume by function','Team growth and "likely to need an agency" score','Founders and heads of talent to contact','CSV export, 1 seat'],cta:'Get Client Finder'},
+  {id:'growth',name:'Agency Growth',for:'For a recruiting team',m:34999,pop:true,feat:['Everything in Client Finder, for 3 seats','Same-day alerts when a target company raises','Verified work emails for decision-makers','CRM sync (HubSpot, Zoho)','Saved searches by city, sector and round'],cta:'Get Agency Growth'},
+  {id:'enterprise',name:'Enterprise',for:'For large agencies and RPO firms',m:null,feat:['Unlimited seats','API access to the full dataset','Custom alerts and scoring','Dedicated support'],cta:'Talk to us'}
+ ]};
+const CUR={INR:{pro:399,starter:14999,growth:34999,extra:9999},USD:{pro:9,starter:199,growth:449,extra:129},EUR:{pro:9,starter:189,growth:419,extra:119},GBP:{pro:8,starter:159,growth:359,extra:99},SGD:{pro:12,starter:269,growth:599,extra:169},AED:{pro:35,starter:729,growth:1649,extra:469}};
+const CURNAME={INR:'₹ INR',USD:'$ USD',EUR:'€ EUR',GBP:'£ GBP',SGD:'S$ SGD',AED:'AED'};
+const guessCur=()=>{try{const s=localStorage.getItem('rj-cur');if(s&&CUR[s])return s}catch(e){}const tz=(Intl.DateTimeFormat().resolvedOptions().timeZone||'');
+ if(tz==='Asia/Kolkata'||tz==='Asia/Calcutta')return 'INR';if(tz==='Asia/Singapore')return 'SGD';if(tz==='Asia/Dubai')return 'AED';if(tz==='Europe/London')return 'GBP';if(tz.startsWith('Europe/'))return 'EUR';return 'USD'};
+const fmt=(n,c)=>new Intl.NumberFormat(c==='INR'?'en-IN':'en',{style:'currency',currency:c,maximumFractionDigits:c==='INR'?0:2,minimumFractionDigits:0}).format(n);
+const taxNote=c=>c==='INR'?'+ 18% GST':'+ local taxes where applicable';
+let aud='cand',yearly=false,cur=guessCur();
+function render(){
+ document.getElementById('plans').innerHTML=PLANS[aud].map(p=>{
+  let price,note='';
+  if(p.m===null){price='Custom';note='Priced by seats and volume'}
+  else if(p.m===0){price=fmt(0,cur);note='Free forever'}
+  else{const m=CUR[cur][p.id];
+   if(yearly){price=`${fmt(m*10,cur)}<small> / year</small>`;note=`${fmt(Math.round(m*10/12*100)/100,cur)} a month, billed yearly · ${taxNote(cur)}`}
+   else{price=`${fmt(m,cur)}<small> / month</small>`;note=taxNote(cur)}}
+  const href=p.href||`/buy.html?plan=${p.id}&billing=${yearly?'yearly':'monthly'}&cur=${cur}`;
+  return `<article class="plan${p.pop?' pop':''}">${p.pop?'<span class="badge">Most popular</span>':''}<div><h2>${p.name}</h2><p class="for">${p.for}</p></div><div><div class="price">${price}</div></div><p class="note">${note}</p><ul>${p.feat.map(f=>`<li>${f}</li>`).join('')}</ul><a class="cta${p.m===0?' ghost':''}" href="${href}">${p.cta}</a></article>`}).join('');
+}
+const setAud=a=>{aud=a;document.getElementById('tCand').setAttribute('aria-pressed',a==='cand');document.getElementById('tAgency').setAttribute('aria-pressed',a==='agency');render()};
+const setBill=y=>{yearly=y;document.getElementById('bM').setAttribute('aria-pressed',!y);document.getElementById('bY').setAttribute('aria-pressed',y);render()};
+document.getElementById('tCand').onclick=()=>setAud('cand');document.getElementById('tAgency').onclick=()=>setAud('agency');
+document.getElementById('bM').onclick=()=>setBill(false);document.getElementById('bY').onclick=()=>setBill(true);
+{const s=document.getElementById('cur');s.innerHTML=Object.keys(CUR).map(c=>`<option value="${c}"${c===cur?' selected':''}>${CURNAME[c]}</option>`).join('');s.onchange=()=>{cur=s.value;try{localStorage.setItem('rj-cur',cur)}catch(e){}render()}}
+if(location.hash==='#agencies')setAud('agency');else render();
+}
+</script>
+</body></html>
