@@ -170,8 +170,8 @@ body.rzing{cursor:col-resize;user-select:none}
 </aside></div></main>
 <button id="askFab">Ask Claude</button>
 <footer><div class="wrap">
-<p>Built by <a href="https://www.linkedin.com/in/tejaslolage">Tejas Lolage</a> with the <a href="https://app.crustdata.com">Crustdata</a> job and funding APIs, queried through the Crustdata MCP in Claude. Snapshot taken 10 December 2026.</p>
-<p>What's included: jobs in India added since 15 October 2026 at companies whose latest round (pre-seed to Series E) closed on or after 1 June 2026. Companies over 5,000 people and talent marketplaces are left out. "Raised within" uses each company's latest round date; "total raised" is lifetime funding in US dollars. Roles listed once per city. Listings close often, especially LinkedIn posts more than two or three weeks old, so use the "Job posted within" filter and check the link before applying.</p>
+<p>Built by <a href="https://www.linkedin.com/in/tejaslolage">Tejas Lolage</a> with the <a href="https://app.crustdata.com">Crustdata</a> job and funding APIs, refreshed daily. Last updated __UPDATED_LONG__.</p>
+<p>What's included: jobs in India from the last 8 weeks at companies whose latest round (pre-seed to Series E) closed in the last 6 months. Companies over 5,000 people and talent marketplaces are left out. "Raised within" uses each company's latest round date; "total raised" is lifetime funding in US dollars. Roles listed once per city. Listings close often, especially LinkedIn posts more than two or three weeks old, so use the "Job posted within" filter and check the link before applying.</p>
 </div></footer>
 <style>
 .ov{position:fixed;inset:0;background:rgba(4,16,30,.55);display:flex;justify-content:flex-end;z-index:20}
@@ -203,7 +203,7 @@ body.rzing{cursor:col-resize;user-select:none}
 {
 const DATA=__DATA__;
 const IN_CLAUDE=!!(window.claude&&window.claude.use);if(!IN_CLAUDE)document.documentElement.classList.add('noclaude');
-const WIN={last30:'Last 30 days',last90:'Last 90 days',last6m:'Since June'};
+const WIN={last30:'Last 30 days',last90:'Last 90 days',last6m:'Last 6 months'};
 const WCOL={last30:'#ff5c8a',last90:'#8fd3ff',last6m:'#4f7ea8'};
 const CITIES=['Bengaluru','Delhi NCR','Mumbai','Hyderabad','Pune','Chennai','Remote','Other cities','India (city not listed)'];
 const FAMS=['Engineering & Data','Product','Design','Sales, Marketing & Growth','Operations & Business','Other'];
@@ -215,7 +215,7 @@ const fmtD=s=>{if(!s)return '';const [y,m,d]=s.split('-');return (d?(+d)+' ':'')
 const RT={pre_seed:'Pre-seed',seed:'Seed',series_a:'Series A',series_b:'Series B',series_c:'Series C',series_d:'Series D',series_e:'Series E',series_f:'Series F',series_unknown:'Round',angel:'Angel',debt_financing:'Debt',grant:'Grant',convertible_note:'Convertible note',corporate_round:'Corporate round',private_equity:'Private equity',undisclosed:'Undisclosed round',pre_series_a:'Pre-Series A'};
 const rt=r=>RT[r]||String(r||'Round').replace(/_/g,' ');
 let st={city:'Bengaluru',win:'last6m',fam:'All',age:'any',sort:'growth',q:'',starOnly:false,open:{}};
-const SNAP=new Date('2026-12-10T00:00:00').getTime();const ageD=j=>Math.max(0,Math.round((SNAP-new Date(j.d+'T00:00:00').getTime())/864e5));
+const SNAP=new Date('__UPDATED__T00:00:00').getTime();const ageD=j=>Math.max(0,Math.round((SNAP-new Date(j.d+'T00:00:00').getTime())/864e5));
 const AGE={d14:'14 days',d30:'30 days',any:'Any time'};
 const SORT={growth:'Fastest team growth',recent:'Most recent funding',roles:'Most open roles',raised:'Most raised'};const ageTxt=j=>{const n=ageD(j);return n<1?'posted today':n<7?`posted ${n}d ago`:`posted ${Math.round(n/7)}w ago`};
 let stars=new Set();
@@ -338,8 +338,8 @@ const SYS=`You are the assistant built into "Rocketship Jobs" (tagline: just rai
 About the project:
 - Built by Tejas Lolage (linkedin.com/in/tejaslolage), a forward deployed engineer in Bengaluru.
 - Purpose: help a job seeker shortlist startups in their city that raised money recently and are hiring now. Built as an entry for Crustdata's build challenge.
-- Data: Crustdata's job listings API, queried through the Crustdata MCP connector in Claude, snapshot taken 10 Dec 2026. Included: jobs located in India, added on or after 15 Oct 2026, at companies whose latest funding round is pre-seed to Series E and closed on or after 1 Jun 2026. Excluded: companies over 5,000 people and the talent marketplace Mercor. 420 listings were pulled; after removing duplicates of the same title in the same city, ${DATA.length} companies and ${DATA.reduce((a,c)=>a+c.jobs.length,0)} roles remain.
-- Funding recency ("Raised within"): worked out with free Crustdata aggregation queries that group companies by latest fundraise date into last 30 days (since 10 Nov), 30-90 days, and since June.
+- Data: Crustdata's job listings API, refreshed daily by a GitHub Action that fetches only new listings and funding changes; last updated __UPDATED__. Included: jobs located in India from the last 8 weeks, at companies whose latest funding round is pre-seed to Series E and closed in the last 6 months. Excluded: companies over 5,000 people and the talent marketplace Mercor. After removing duplicates of the same title in the same city, ${DATA.length} companies and ${DATA.reduce((a,c)=>a+c.jobs.length,0)} roles remain.
+- Funding recency ("Raised within"): worked out with free Crustdata aggregation queries that group companies by latest fundraise date into last 30 days, 30-90 days, and 3-6 months ago, using each company's latest round date.
 - Cities: job locations were normalised from raw text (e.g. "Bangalore Urban" and "Bengaluru, Karnataka" both become Bengaluru; Noida, Gurugram and Delhi become Delhi NCR). Some listings only say "India".
 - Role types: from Crustdata's job category, with keyword rules on the title when the category was missing or vague.
 - Company details: descriptions, latest round date and amount, investors and 6-month team growth come from Crustdata's company search API; monthly team size and every funding round (for the growth chart) come from Crustdata's company enrich API, saved for the 48 companies that raised in the last 90 days and loaded live for others.

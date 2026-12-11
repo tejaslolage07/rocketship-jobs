@@ -16,9 +16,21 @@ Just raised, now hiring. A job board for India that lists startups which raised 
 - Company details: Crustdata company search API (description, latest round, investors, 6-month team growth).
 - Growth charts: Crustdata company enrich API (monthly headcount and funding rounds), saved for companies that raised in the last 90 days.
 
-## Rebuild
+## Daily refresh
 
-Replace `__DATA__` in `template.html` with the JSON from `data/companies.json` (escape `<` as `<`) and save as `index.html`.
+`.github/workflows/refresh.yml` runs `scripts/refresh.py` every morning (05:47 IST) and on demand from the Actions tab. To save Crustdata credits it only fetches what changed since the last run (`data/state.json`):
+
+1. Job listings added since the last run (about 0.03 credits each).
+2. Companies that raised since the last run, found with a free count query, then refreshed (about 0.43 credits each).
+3. New companies' details, and growth charts (2 credits each) only for companies that raised in the last 90 days.
+
+It then drops roles older than 8 weeks and companies whose latest round is older than 6 months, checks job links for closed postings (free), rebuilds `index.html` and commits. Vercel redeploys on the push. Spending is capped per run by `MAX_CREDITS` (default 25).
+
+Setup: add the repository secret `CRUSTDATA_API_KEY` (Settings > Secrets and variables > Actions). Optionally add a repository variable `MAX_CREDITS`.
+
+## Rebuild by hand
+
+`python scripts/build.py` rebuilds `index.html` from `template.html` and `data/companies.json`.
 
 ## Database (Supabase)
 

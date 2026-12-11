@@ -1,0 +1,36 @@
+name: Daily data refresh
+
+on:
+  schedule:
+    - cron: "17 0 * * *"   # 05:47 IST every day
+  workflow_dispatch:        # run it by hand from the Actions tab
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Refresh from Crustdata (new listings and funding changes only)
+        env:
+          CRUSTDATA_API_KEY: ${{ secrets.CRUSTDATA_API_KEY }}
+          MAX_CREDITS: ${{ vars.MAX_CREDITS || '25' }}
+        run: python scripts/refresh.py
+      - name: Commit updated data
+        run: |
+          if git diff --quiet; then echo "No changes"; exit 0; fi
+          git config user.name "rocketship-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/companies.json data/state.json index.html
+          git commit -m "Daily data refresh $(date -u +%F)"
+          git push
