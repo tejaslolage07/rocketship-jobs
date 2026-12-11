@@ -18,8 +18,12 @@ Just raised, now hiring. A job board for India that lists startups which raised 
 
 Replace `__DATA__` in `template.html` with the JSON from `data/companies.json` (escape `<` as `<`) and save as `index.html`.
 
+## Deploy
+
+It's a static site: `index.html` at the repo root, no build step. On Vercel, import the repo with Framework Preset "Other" and leave the build command empty.
+
 ## Notes
 
-The "Ask Claude" chat and live chart loading only work when the page is opened as a Claude artifact, with the Crustdata connector connected.
+The "Ask Claude" chat and live chart loading only work when the page is opened as a Claude artifact, with the Crustdata connector connected. On any other host they're hidden automatically; the board, filters, saved growth charts and shortlist all work.
 
 Built by Tejas Lolage.
