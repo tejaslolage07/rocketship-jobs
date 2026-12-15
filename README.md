@@ -16,17 +16,41 @@ Just raised, now hiring. A job board for India that lists startups which raised 
 - Company details: Crustdata company search API (description, latest round, investors, 6-month team growth).
 - Growth charts: Crustdata company enrich API (monthly headcount and funding rounds), saved for companies that raised in the last 90 days.
 
-## Daily refresh
+## Backend (Fly.io): chat and daily refresh
 
-`.github/workflows/refresh.yml` runs `scripts/refresh.py` every morning (05:47 IST) and on demand from the Actions tab. To save Crustdata credits it only fetches what changed since the last run (`data/state.json`):
+`backend/server.py` is one small Python service (standard library only) that does two jobs:
+
+- **Chat**: `POST /api/chat` answers questions about the data with an OpenAI model (`gpt-6-luna`) and tools that read the dataset (search roles, find companies, company details, project stats) and, when asked about a company the data doesn't explain, one live Crustdata web search or page read per question. The page shows the chat when the backend is up (it checks `/healthz`) and hides it otherwise. Inside Claude the page still uses Claude directly.
+- **Daily refresh**: every day at 05:47 IST (00:17 UTC) it pulls the repo, runs `scripts/refresh.py`, commits `data/companies.json`, `data/state.json` and `index.html`, and pushes. Vercel redeploys on the push. If the machine was down at that time it catches up when it starts. `POST /admin/refresh` (with `ADMIN_TOKEN`) runs it on demand.
+
+To save Crustdata credits it only fetches what changed since the last run (`data/state.json`):
 
 1. Job listings added since the last run (about 0.03 credits each).
 2. Companies that raised since the last run, found with a free count query, then refreshed (about 0.43 credits each).
 3. New companies' details, and growth charts (2 credits each) only for companies that raised in the last 90 days.
 
-It then drops roles older than 8 weeks and companies whose latest round is older than 6 months, checks job links for closed postings (free), rebuilds `index.html` and commits. Vercel redeploys on the push. Spending is capped per run by `MAX_CREDITS` (default 25).
+It then drops roles older than 8 weeks and companies whose latest round is older than 6 months, checks job links for closed postings (free), and rebuilds `index.html`. Spending is capped per run by `MAX_CREDITS` (default 25).
 
-Setup: add the repository secret `CRUSTDATA_API_KEY` (Settings > Secrets and variables > Actions). Optionally add a repository variable `MAX_CREDITS`.
+**Spending guards** (reset 00:00 UTC; set in `backend/fly.toml`): 30 questions per visitor per day, 500 per day overall, 5 live research calls per visitor and 100 overall per day, and a daily OpenAI budget of $2 (estimated from token counts). The chat only accepts requests from `ALLOWED_ORIGINS` (add a custom domain there if you add one).
+
+### Deploy
+
+You need `flyctl` (https://fly.io/docs/flyctl/install/) and three secrets: an OpenAI key, a Crustdata key, and a GitHub fine-grained token limited to this repo with Contents: Read and write.
+
+```
+fly auth login
+cd backend
+fly apps create rocketship-jobs-api      # names are global: if taken, pick another, then edit app in fly.toml and API_BASE in scripts/build.py
+fly secrets set OPENAI_API_KEY=... CRUSTDATA_API_KEY=... GITHUB_TOKEN=... ADMIN_TOKEN=$(openssl rand -hex 24)
+fly deploy
+curl https://rocketship-jobs-api.fly.dev/healthz
+```
+
+After that, add the repo secret `FLY_API_TOKEN` (`fly tokens create deploy`) to deploy automatically whenever `backend/` changes. It runs one always-on `shared-cpu-1x` 256 MB machine in Mumbai (about $2 a month, unless your Fly account still has the older free allowance).
+
+Test everything locally with no network or keys: `python backend/test_server.py`.
+
+`.github/workflows/refresh.yml` is a manual fallback for the same refresh (Actions tab, "Run workflow"). Don't schedule it while the backend is running.
 
 ## Rebuild by hand
 
@@ -43,6 +67,6 @@ It's a static site: `index.html` at the repo root, no build step. On Vercel, imp
 
 ## Notes
 
-The "Ask Claude" chat and live chart loading only work when the page is opened as a Claude artifact, with the Crustdata connector connected. On any other host they're hidden automatically; the board, filters, saved growth charts and shortlist all work.
+Inside Claude (as an artifact with the Crustdata connector) the chat and live chart loading use Claude directly. On any other host the chat uses the Fly backend when it is up; live chart loading stays hidden. The board, filters, saved growth charts and shortlist work everywhere.
 
 Built by Tejas Lolage.

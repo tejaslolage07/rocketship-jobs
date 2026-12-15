@@ -203,6 +203,7 @@ body.rzing{cursor:col-resize;user-select:none}
 {
 const DATA=__DATA__;
 const IN_CLAUDE=!!(window.claude&&window.claude.use);if(!IN_CLAUDE)document.documentElement.classList.add('noclaude');
+const API_BASE='__API__';let BACKEND=false,AI=IN_CLAUDE?'Claude':'AI';
 const WIN={last30:'Last 30 days',last90:'Last 90 days',last6m:'Last 6 months'};
 const WCOL={last30:'#ff5c8a',last90:'#8fd3ff',last6m:'#4f7ea8'};
 const CITIES=['Bengaluru','Delhi NCR','Mumbai','Hyderabad','Pune','Chennai','Remote','Other cities','India (city not listed)'];
@@ -282,7 +283,7 @@ function render(){
   <div class="meta">${wl}<span class="tag">${last}</span>${c.raised?`<span class="tag">${money(c.raised).replace(' raised','')} raised in total</span>`:''}${c.headcount?`<span class="tag">${c.headcount} people</span>`:''}${c.g6!=null&&c.g6!==0?`<span class="tag ${c.g6>0?'grow':''}">${c.g6>0?'+':''}${c.g6}% team in 6 mo</span>`:''}</div>
   <ul>${show.map(j=>`<li><a href="${esc(j.url)}"><span class="rt">${esc(j.t)}</span><span class="rl">${esc(j.city)}${j.wp&&j.wp!=='On-site'?' · '+esc(j.wp):''}<br>${ageTxt(j)}</span></a></li>`).join('')}</ul>
   ${jobs.length>5?`<button class="more" data-o="${esc(k)}">${open?'Show fewer':`Show all ${jobs.length} roles`}</button>`:''}
-  <div class="row"><button class="askco" data-d="${esc(k)}">Growth and funding</button><button class="askco" data-a="${esc(c.name)}">Ask Claude about ${esc(c.name)}</button></div></article>`}).join('');
+  <div class="row"><button class="askco" data-d="${esc(k)}">Growth and funding</button><button class="askco" data-a="${esc(c.name)}">Ask ${AI} about ${esc(c.name)}</button></div></article>`}).join('');
 }
 document.getElementById('grid').addEventListener('click',e=>{
  const s=e.target.closest('.star');if(s){const k=s.dataset.k;stars.has(k)?stars.delete(k):stars.add(k);save();render();return}
@@ -374,11 +375,11 @@ async function ask(q){
  q=(q||'').trim();if(!q||busy)return;
  if(!sample){bubble('a err','Asking Claude only works when this page is opened in Claude.');return}
  busy=true;askb.disabled=true;askq.value='';askq.style.height='';bubble('u',q);const out=bubble('a','Thinking…');
- hist.push({role:'user',content:hist.length?q:SYS+'\n\nQuestion: '+q});
+ hist.push({role:'user',content:(hist.length||BACKEND)?q:SYS+'\n\nQuestion: '+q});
  ctrl=new AbortController();
  try{const r=await sample(hist,{tools,cache:false,signal:ctrl.signal,onText:({text})=>{setMsg(out,text)}});
   setMsg(out,r.text||'(no answer)');hist.push({role:'assistant',content:r.text||''});if(hist.length>12)hist=[hist[0],...hist.slice(-10)];}
- catch(e){hist.pop();out.classList.add('err');out.textContent=e&&e.code==='rate_limited'?'Too many questions at once. Wait a moment and try again.':e&&e.code==='not_granted'?'Claude access was not allowed for this page.':'Something went wrong. Please try again.'}
+ catch(e){hist.pop();out.classList.add('err');out.textContent=e&&e.msg?e.msg:e&&e.code==='rate_limited'?'Too many questions at once. Wait a moment and try again.':e&&e.code==='not_granted'?'Claude access was not allowed for this page.':'Something went wrong. Please try again.'}
  busy=false;askb.disabled=false;
 }
 document.getElementById('askFab').onclick=()=>{document.getElementById('askSec').classList.add('open');askq.focus()};
@@ -390,7 +391,22 @@ document.getElementById('askf').addEventListener('submit',e=>{e.preventDefault()
 const SUG=['How was this built?','Which city has the most roles?','What does Astrobase do?','Top AI engineer jobs by team growth, with links'];
 const sg=document.getElementById('sugg');sg.innerHTML=SUG.map(s=>`<button type="button">${esc(s)}</button>`).join('');
 sg.addEventListener('click',e=>{const b=e.target.closest('button');if(b)ask(b.textContent)});
-(window.claude&&window.claude.use?window.claude.use('sample'):Promise.resolve(null)).then(s=>{sample=s;if(!s){document.getElementById('askNote').textContent='Open this page in Claude to ask questions about this project.'}}).catch(()=>{});
+async function backendSample(h,o){
+ const r=await fetch(API_BASE+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:h.map(m=>({role:m.role,content:m.content}))}),signal:o&&o.signal});
+ let j={};try{j=await r.json()}catch(e){}
+ if(!r.ok){const e=new Error(j.error||'request failed');e.code=r.status===429?'rate_limited':'http';e.msg=j.error;throw e}
+ if(o&&o.onText)o.onText({text:j.answer||''});return {text:j.answer||''}}
+async function enableBackend(){
+ const note=document.getElementById('askNote');
+ if(!API_BASE||API_BASE.startsWith('__')){note.textContent='Open this page in Claude to ask questions about this project.';return}
+ try{const c=new AbortController();const t=setTimeout(()=>c.abort(),6000);
+  const r=await fetch(API_BASE+'/healthz',{signal:c.signal});clearTimeout(t);const j=await r.json();if(!j.ok||!j.chat)throw new Error('offline');
+  sample=backendSample;BACKEND=true;AI='AI';
+  document.documentElement.classList.remove('noclaude');
+  document.getElementById('askSec').setAttribute('aria-label','Ask AI');document.querySelector('#askSec h2').textContent='Ask AI about this project';document.getElementById('askFab').textContent='Ask AI';
+  render();
+ }catch(e){note.textContent='The assistant is offline right now. Everything else on the page still works.'}}
+(window.claude&&window.claude.use?window.claude.use('sample'):Promise.resolve(null)).then(s=>{sample=s;if(!s)return enableBackend()}).catch(()=>{enableBackend()});
 document.getElementById('q').addEventListener('input',e=>{st.q=e.target.value;render()});
 document.getElementById('showStar').onclick=()=>{st.starOnly=!st.starOnly;render()};
 document.getElementById('slOff').onclick=()=>{st.starOnly=false;render()};

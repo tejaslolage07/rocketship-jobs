@@ -1,8 +1,8 @@
 name: Daily data refresh
 
+# The daily run now happens in the Fly.io backend (backend/server.py). This workflow is kept as a manual
+# fallback: do NOT add a schedule back while the backend is running, or both would spend Crustdata credits.
 on:
-  schedule:
-    - cron: "17 0 * * *"   # 05:47 IST every day
   workflow_dispatch:        # run it by hand from the Actions tab
 
 permissions:

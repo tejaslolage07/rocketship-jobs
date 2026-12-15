@@ -1,0 +1,43 @@
+# Rocketship Jobs backend on Fly.io. Deploy from this folder: `fly deploy`.
+# App names are global on Fly: if "rocketship-jobs-api" is taken, change it here and in scripts/build.py (API_BASE).
+app = "rocketship-jobs-api"
+primary_region = "bom"          # Mumbai
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  GITHUB_REPO = "tejaslolage07/rocketship-jobs"
+  ALLOWED_ORIGINS = "https://rocketship-jobs.vercel.app"
+  OPENAI_MODEL = "gpt-6-luna"
+  OPENAI_REASONING_EFFORT = "none"
+  # Daily spending guards (reset 00:00 UTC)
+  CHATS_PER_IP_DAILY = "30"
+  CHATS_DAILY = "500"
+  DAILY_BUDGET_USD = "2"
+  RESEARCH_PER_IP_DAILY = "5"
+  RESEARCH_DAILY = "100"
+  # Daily Crustdata refresh: 00:17 UTC = 05:47 IST, at most 25 credits per run
+  REFRESH_ENABLED = "1"
+  REFRESH_AT_UTC = "00:17"
+  MAX_CREDITS = "25"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Must stay running: the daily refresh scheduler lives inside this process.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/healthz"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "40s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

@@ -10,6 +10,8 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+# Public URL of the backend on Fly.io (backend/fly.toml app name). Change it here if you rename the Fly app.
+API_BASE = "https://rocketship-jobs-api.fly.dev"
 
 
 def funding_window(last_date: str | None, today: dt.date) -> str:
@@ -32,7 +34,8 @@ def build(today: dt.date | None = None) -> None:
     html = (ROOT / "template.html").read_text()
     html = (html.replace("__DATA__", data)
                 .replace("__UPDATED_LONG__", f"{today.day} {today.strftime('%B %Y')}")
-                .replace("__UPDATED__", today.isoformat()))
+                .replace("__UPDATED__", today.isoformat())
+                .replace("__API__", API_BASE))
     (ROOT / "index.html").write_text(html)
     print(f"Built index.html: {len(companies)} companies, "
           f"{sum(len(c['jobs']) for c in companies)} roles, updated {today}")
