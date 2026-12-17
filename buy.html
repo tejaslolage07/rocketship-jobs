@@ -70,12 +70,12 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 <script>
 {
 const P={pro:{name:'Pro',m:2000,agency:false,feat:['Daily updates, closed roles removed','Funding and hiring alerts','Unlimited AI research','Roles ranked against your resume']},
- starter:{name:'Client Finder',m:14999,agency:true,seatsFixed:1,feat:['Funded startups with hiring volume','Decision-makers to contact','CSV export']},
- growth:{name:'Agency Growth',m:34999,agency:true,seatsIncluded:3,extra:9999,feat:['3 seats included','Same-day funding alerts','Verified work emails','CRM sync']},
- enterprise:{name:'Enterprise',m:null,agency:true,feat:['Unlimited seats','API access','Custom alerts and scoring']}};
-const q=new URLSearchParams(location.search);const id=P[q.get('plan')]?q.get('plan'):'pro';const p=P[id];
+};
+const q=new URLSearchParams(location.search);
+if(['starter','growth','enterprise'].includes(q.get('plan')))location.replace('/pricing.html#agencies');   // agency plans are quoted, not bought here
+const id=P[q.get('plan')]?q.get('plan'):'pro';const p=P[id];
 let yearly=q.get('billing')==='yearly';
-const CUR={INR:{pro:2000,starter:14999,growth:34999,extra:9999},USD:{pro:25,starter:199,growth:449,extra:129},EUR:{pro:24,starter:189,growth:419,extra:119},GBP:{pro:20,starter:159,growth:359,extra:99},SGD:{pro:34,starter:269,growth:599,extra:169},AED:{pro:92,starter:729,growth:1649,extra:469}};
+const CUR={INR:{pro:2000},USD:{pro:25},EUR:{pro:24},GBP:{pro:20},SGD:{pro:34},AED:{pro:92}};
 const CURNAME={INR:'₹ INR',USD:'$ USD',EUR:'€ EUR',GBP:'£ GBP',SGD:'S$ SGD',AED:'AED'};
 const guessCur=()=>{try{const s=localStorage.getItem('rj-cur');if(s&&CUR[s])return s}catch(e){}const tz=(Intl.DateTimeFormat().resolvedOptions().timeZone||'');
  if(tz==='Asia/Kolkata'||tz==='Asia/Calcutta')return 'INR';if(tz==='Asia/Singapore')return 'SGD';if(tz==='Asia/Dubai')return 'AED';if(tz==='Europe/London')return 'GBP';if(tz.startsWith('Europe/'))return 'EUR';return 'USD'};

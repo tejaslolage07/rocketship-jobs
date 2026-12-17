@@ -65,7 +65,8 @@ footer{border-top:1px solid var(--line);padding:22px 0 36px;color:var(--mute);fo
 <details><summary>Where does the data come from?</summary><p>Company, funding, team-size and job data comes from Crustdata's APIs, refreshed regularly. Each role shows when it was posted, and closed roles are removed as we detect them.</p></details>
 <details><summary>Can I cancel anytime?</summary><p>Yes. Monthly plans can be cancelled at any time and stay active until the end of the billing period.</p></details>
 <details><summary>Which currencies can I pay in?</summary><p>Indian rupees, US dollars, euros, pounds, Singapore dollars and UAE dirhams. Pick yours with the currency menu; we guess it from your time zone.</p></details>
-<details><summary>Do prices include tax?</summary><p>No. In India, 18% GST is added at checkout and agencies can add their GSTIN for invoices. Elsewhere, local taxes are added where they apply.</p></details>
+<details><summary>How much do agency plans cost?</summary><p>Agency plans are quoted for your team: the number of seats and how many clients you want to track. Use Contact us on any agency plan and we'll reply with a quote.</p></details>
+<details><summary>Do prices include tax?</summary><p>No. In India, 18% GST is added at checkout. Elsewhere, local taxes are added where they apply.</p></details>
 <details><summary>Is payment live?</summary><p>Not yet. Checkout is a preview: nothing is charged and no payment details are collected.</p></details>
 </section>
 </main>
@@ -78,11 +79,12 @@ const PLANS={
   {id:'pro',name:'Pro',for:'For an active job search',m:2000,pop:true,feat:['Daily updates, with closed roles removed','Alerts when a startup in your city raises and posts your kind of role','Unlimited AI research on any company','Roles ranked against your resume','Hiring manager or team lead for each role'],cta:'Get Pro'}
  ],
  agency:[
-  {id:'starter',name:'Client Finder',for:'For a solo recruiter',m:14999,feat:['Every startup that raised in the last 90 days, with hiring volume by function','Team growth and "likely to need an agency" score','Founders and heads of talent to contact','CSV export, 1 seat'],cta:'Get Client Finder'},
-  {id:'growth',name:'Agency Growth',for:'For a recruiting team',m:34999,pop:true,feat:['Everything in Client Finder, for 3 seats','Same-day alerts when a target company raises','Verified work emails for decision-makers','CRM sync (HubSpot, Zoho)','Saved searches by city, sector and round'],cta:'Get Agency Growth'},
-  {id:'enterprise',name:'Enterprise',for:'For large agencies and RPO firms',m:null,feat:['Unlimited seats','API access to the full dataset','Custom alerts and scoring','Dedicated support'],cta:'Talk to us'}
+  {id:'starter',name:'Client Finder',for:'For a solo recruiter',m:null,feat:['Every startup that raised in the last 90 days, with hiring volume by function','Team growth and "likely to need an agency" score','Founders and heads of talent to contact','CSV export, 1 seat'],cta:'Contact us'},
+  {id:'growth',name:'Agency Growth',for:'For a recruiting team',m:null,pop:true,feat:['Everything in Client Finder, for 3 seats','Same-day alerts when a target company raises','Verified work emails for decision-makers','CRM sync (HubSpot, Zoho)','Saved searches by city, sector and round'],cta:'Contact us'},
+  {id:'enterprise',name:'Enterprise',for:'For large agencies and RPO firms',m:null,feat:['Unlimited seats','API access to the full dataset','Custom alerts and scoring','Dedicated support'],cta:'Contact us'}
  ]};
-const CUR={INR:{pro:2000,starter:14999,growth:34999,extra:9999},USD:{pro:25,starter:199,growth:449,extra:129},EUR:{pro:24,starter:189,growth:419,extra:119},GBP:{pro:20,starter:159,growth:359,extra:99},SGD:{pro:34,starter:269,growth:599,extra:169},AED:{pro:92,starter:729,growth:1649,extra:469}};
+const CONTACT='tejaslolage17@gmail.com';   // where agency enquiries go: change here
+const CUR={INR:{pro:2000},USD:{pro:25},EUR:{pro:24},GBP:{pro:20},SGD:{pro:34},AED:{pro:92}};
 const CURNAME={INR:'₹ INR',USD:'$ USD',EUR:'€ EUR',GBP:'£ GBP',SGD:'S$ SGD',AED:'AED'};
 const guessCur=()=>{try{const s=localStorage.getItem('rj-cur');if(s&&CUR[s])return s}catch(e){}const tz=(Intl.DateTimeFormat().resolvedOptions().timeZone||'');
  if(tz==='Asia/Kolkata'||tz==='Asia/Calcutta')return 'INR';if(tz==='Asia/Singapore')return 'SGD';if(tz==='Asia/Dubai')return 'AED';if(tz==='Europe/London')return 'GBP';if(tz.startsWith('Europe/'))return 'EUR';return 'USD'};
@@ -92,15 +94,15 @@ let aud='cand',yearly=false,cur=guessCur();
 function render(){
  document.getElementById('plans').innerHTML=PLANS[aud].map(p=>{
   let price,note='';
-  if(p.m===null){price='Custom';note='Priced by seats and volume'}
+  if(p.m===null){price='Contact us';note='Quoted for your team size and volume'}
   else if(p.m===0){price=fmt(0,cur);note='Free forever'}
   else{const m=CUR[cur][p.id];
    if(yearly){price=`${fmt(m*10,cur)}<small> / year</small>`;note=`${fmt(Math.round(m*10/12*100)/100,cur)} a month, billed yearly · ${taxNote(cur)}`}
    else{price=`${fmt(m,cur)}<small> / month</small>`;note=taxNote(cur)}}
-  const href=p.href||`/buy.html?plan=${p.id}&billing=${yearly?'yearly':'monthly'}&cur=${cur}`;
+  const href=p.href||(p.m===null?`mailto:${CONTACT}?subject=${encodeURIComponent('Rocketship Jobs: '+p.name+' enquiry')}&body=${encodeURIComponent('Agency name:\nTeam size:\nWhat you are looking for:\n')}`:`/buy.html?plan=${p.id}&billing=${yearly?'yearly':'monthly'}&cur=${cur}`);
   return `<article class="plan${p.pop?' pop':''}">${p.pop?'<span class="badge">Most popular</span>':''}<div><h2>${p.name}</h2><p class="for">${p.for}</p></div><div><div class="price">${price}</div></div><p class="note">${note}</p><ul>${p.feat.map(f=>`<li>${f}</li>`).join('')}</ul><a class="cta${p.m===0?' ghost':''}" href="${href}">${p.cta}</a></article>`}).join('');
 }
-const setAud=a=>{aud=a;document.getElementById('tCand').setAttribute('aria-pressed',a==='cand');document.getElementById('tAgency').setAttribute('aria-pressed',a==='agency');render()};
+const setAud=a=>{aud=a;document.querySelector('.bill').style.display=a==='agency'?'none':'';document.getElementById('tCand').setAttribute('aria-pressed',a==='cand');document.getElementById('tAgency').setAttribute('aria-pressed',a==='agency');render()};
 const setBill=y=>{yearly=y;document.getElementById('bM').setAttribute('aria-pressed',!y);document.getElementById('bY').setAttribute('aria-pressed',y);render()};
 document.getElementById('tCand').onclick=()=>setAud('cand');document.getElementById('tAgency').onclick=()=>setAud('agency');
 document.getElementById('bM').onclick=()=>setBill(false);document.getElementById('bY').onclick=()=>setBill(true);
