@@ -65,7 +65,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 36px;color:var(--mute);fo
 <details><summary>Where does the data come from?</summary><p>Company, funding, team-size and job data comes from Crustdata's APIs, refreshed regularly. Each role shows when it was posted, and closed roles are removed as we detect them.</p></details>
 <details><summary>Can I cancel anytime?</summary><p>Yes. Monthly plans can be cancelled at any time and stay active until the end of the billing period.</p></details>
 <details><summary>Which currencies can I pay in?</summary><p>Indian rupees, US dollars, euros, pounds, Singapore dollars and UAE dirhams. Pick yours with the currency menu; we guess it from your time zone.</p></details>
-<details><summary>How much do agency plans cost?</summary><p>Agency plans are quoted for your team: the number of seats and how many clients you want to track. Use Contact us on any agency plan and we'll reply with a quote.</p></details>
+<details><summary>How much do agency plans cost?</summary><p>Agency plans are quoted for your team: the number of seats and how many clients you want to track. Use Contact us on either plan and we'll reply with a quote. Larger team, or need API access to the data? Say so in your message.</p></details>
 <details><summary>Do prices include tax?</summary><p>No. In India, 18% GST is added at checkout. Elsewhere, local taxes are added where they apply.</p></details>
 <details><summary>Is payment live?</summary><p>Not yet. Checkout is a preview: nothing is charged and no payment details are collected.</p></details>
 </section>
@@ -80,8 +80,7 @@ const PLANS={
  ],
  agency:[
   {id:'starter',name:'Client Finder',for:'For a solo recruiter',m:null,feat:['Every startup that raised in the last 90 days, with hiring volume by function','Team growth and "likely to need an agency" score','Founders and heads of talent to contact','CSV export, 1 seat'],cta:'Contact us'},
-  {id:'growth',name:'Agency Growth',for:'For a recruiting team',m:null,pop:true,feat:['Everything in Client Finder, for 3 seats','Same-day alerts when a target company raises','Verified work emails for decision-makers','CRM sync (HubSpot, Zoho)','Saved searches by city, sector and round'],cta:'Contact us'},
-  {id:'enterprise',name:'Enterprise',for:'For large agencies and RPO firms',m:null,feat:['Unlimited seats','API access to the full dataset','Custom alerts and scoring','Dedicated support'],cta:'Contact us'}
+  {id:'growth',name:'Agency Growth',for:'For a recruiting team',m:null,pop:true,feat:['Everything in Client Finder, for 3 seats','Same-day alerts when a target company raises','Verified work emails for decision-makers','CRM sync (HubSpot, Zoho)','Saved searches by city, sector and round'],cta:'Contact us'}
  ]};
 const CONTACT='tejaslolage17@gmail.com';   // where agency enquiries go: change here
 const CUR={INR:{pro:2000},USD:{pro:25},EUR:{pro:24},GBP:{pro:20},SGD:{pro:34},AED:{pro:92}};
