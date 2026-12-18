@@ -18,7 +18,7 @@ primary_region = "bom"          # Mumbai
   MAX_OUTPUT_TOKENS = "700"         # longest single answer from the model
   MAX_TOKENS_PER_CHAT = "40000"     # most tokens one question may use in total (prompt + answer, all tool steps)
   # Sign-in with Google (public values, not secrets). The site shows the sign-in button only once GOOGLE_CLIENT_ID is filled in.
-  GOOGLE_CLIENT_ID = ""
+  GOOGLE_CLIENT_ID = "844580313094-c29ca2uvgm78q3d9re1qj6rgvophqkba.apps.googleusercontent.com"
   ADMIN_EMAILS = "tejaslolage17@gmail.com"   # these Google accounts get unlimited questions (comma separated)
   CHATS_PER_USER_DAILY = "5"        # questions per day for a signed-in account
   RESEARCH_PER_USER_DAILY = "2"     # of those, how many may use live web research
