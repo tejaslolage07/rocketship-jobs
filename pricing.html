@@ -41,6 +41,7 @@ header p{color:#cfe3f5;max-width:62ch;margin:0 auto 22px}
 .plan ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;flex:1}
 .plan li{padding-left:26px;position:relative;font-size:15px}
 .plan li::before{content:"";position:absolute;left:4px;top:7px;width:10px;height:6px;border-left:2px solid var(--pink);border-bottom:2px solid var(--pink);transform:rotate(-45deg)}
+.soon{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);background:light-dark(#eef3f8,#16385c);color:var(--mute);font-size:12px;font-weight:600;white-space:nowrap;vertical-align:1px}
 .cta{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;background:var(--sea);color:#fff;text-decoration:none;font-weight:700}
 .plan.pop .cta{background:var(--pink)}
 .cta.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
@@ -51,7 +52,14 @@ summary{cursor:pointer;font-weight:600}
 details p{margin:10px 0 0;color:var(--mute)}
 footer{border-top:1px solid var(--line);padding:22px 0 36px;color:var(--mute);font-size:14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-</style><script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>
+</style><meta property="og:type" content="website"><meta property="og:site_name" content="Rocketship Jobs">
+<meta property="og:title" content="Pricing · Rocketship Jobs"><meta property="og:description" content="Rocketship Jobs is free to browse. See what Free and Pro include, and plans for recruiting agencies.">
+<meta property="og:url" content="https://rocketship-jobs.vercel.app/pricing.html"><meta property="og:image" content="https://rocketship-jobs.vercel.app/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Rocketship Jobs: startups that just raised, now hiring">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Pricing · Rocketship Jobs"><meta name="twitter:description" content="Rocketship Jobs is free to browse. See what Free and Pro include, and plans for recruiting agencies."><meta name="twitter:image" content="https://rocketship-jobs.vercel.app/og.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>
 </head><body>
 <nav><div class="wrap"><a class="brand" href="/">Rocketship <b>Jobs</b></a><div class="links"><a href="/">Job board</a><a href="/pricing.html" aria-current="page">Pricing</a></div></div></nav>
 <header><div class="wrap">
@@ -77,8 +85,8 @@ footer{border-top:1px solid var(--line);padding:22px 0 36px;color:var(--mute);fo
 {
 const PLANS={
  cand:[
-  {id:'free',name:'Free',for:'Browse and shortlist',m:0,feat:['Weekly snapshot of funded startups that are hiring','All filters, sorting and growth charts','Shortlist up to 10 companies','2 AI questions a day'],cta:'Start free',href:'/'},
-  {id:'pro',name:'Pro',for:'For an active job search',m:2000,pop:true,feat:['Daily updates, with closed roles removed','Alerts when a startup in your city raises and posts your kind of role','Unlimited AI research on any company','Roles ranked against your resume','Hiring manager or team lead for each role'],cta:'Get Pro'}
+  {id:'free',name:'Free',for:'Browse and shortlist',m:0,feat:['Funded startups that are hiring, refreshed daily','All filters, sorting and growth charts','Shortlist companies, saved in your browser','5 AI questions a day when you sign in with Google (2 without)'],cta:'Start free',href:'/'},
+  {id:'pro',name:'Pro',for:'For an active job search',m:2000,pop:true,feat:['Everything in Free','Alerts when a startup in your city raises and posts your kind of role|soon','Higher limits for AI research on any company|soon','Roles ranked against your resume|soon','Hiring manager or team lead for each role|soon'],cta:'Get Pro'}
  ],
  agency:[
   {id:'agency',name:'Recruiting Agency',for:'For recruiters and recruiting teams',m:null,feat:['Every startup that raised in the last 90 days, with hiring volume by function','Team growth and "likely to need an agency" score','Founders and heads of talent to contact','Verified work emails for decision-makers','Same-day alerts when a target company raises','Saved searches by city, sector and round','CSV export and CRM sync (HubSpot, Zoho)','Seats for your whole team'],cta:'Contact us'}
@@ -101,7 +109,7 @@ function render(){
    if(yearly){price=`${fmt(m*10,cur)}<small> / year</small>`;note=`${fmt(Math.round(m*10/12*100)/100,cur)} a month, billed yearly · ${taxNote(cur)}`}
    else{price=`${fmt(m,cur)}<small> / month</small>`;note=taxNote(cur)}}
   const href=p.href||(p.m===null?`mailto:${CONTACT}?subject=${encodeURIComponent('Rocketship Jobs: '+p.name+' enquiry')}&body=${encodeURIComponent('Agency name:\nTeam size:\nWhat you are looking for:\n')}`:`/buy.html?plan=${p.id}&billing=${yearly?'yearly':'monthly'}&cur=${cur}`);
-  return `<article class="plan${p.pop?' pop':''}">${p.pop?'<span class="badge">Most popular</span>':''}<div><h2>${p.name}</h2><p class="for">${p.for}</p></div><div><div class="price">${price}</div></div><p class="note">${note}</p><ul>${p.feat.map(f=>`<li>${f}</li>`).join('')}</ul><a class="cta${p.m===0?' ghost':''}" href="${href}">${p.cta}</a></article>`}).join('');
+  return `<article class="plan${p.pop?' pop':''}">${p.pop?'<span class="badge">Most popular</span>':''}<div><h2>${p.name}</h2><p class="for">${p.for}</p></div><div><div class="price">${price}</div></div><p class="note">${note}</p><ul>${p.feat.map(f=>f.endsWith('|soon')?`<li>${f.slice(0,-5)} <span class="soon">Coming soon</span></li>`:`<li>${f}</li>`).join('')}</ul><a class="cta${p.m===0?' ghost':''}" href="${href}">${p.cta}</a></article>`}).join('');
 }
 const setAud=a=>{aud=a;document.querySelector('.bill').style.display=a==='agency'?'none':'';document.getElementById('tCand').setAttribute('aria-pressed',a==='cand');document.getElementById('tAgency').setAttribute('aria-pressed',a==='agency');render()};
 const setBill=y=>{yearly=y;document.getElementById('bM').setAttribute('aria-pressed',!y);document.getElementById('bY').setAttribute('aria-pressed',y);render()};
