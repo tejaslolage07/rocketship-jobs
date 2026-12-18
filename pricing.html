@@ -29,6 +29,7 @@ header p{color:#cfe3f5;max-width:62ch;margin:0 auto 22px}
 .cur{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:15px "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
 .save{color:light-dark(#0b5c34,#8fe3b5);font-weight:600}
 .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px;padding:18px 0 40px}
+.plans.one{grid-template-columns:minmax(0,480px);justify-content:center}
 .plan{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:14px;position:relative}
 .plan.pop{border:2px solid var(--pink);box-shadow:0 12px 30px rgba(255,92,138,.15)}
 .badge{position:absolute;top:-12px;left:24px;background:var(--pink);color:#fff;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px}
@@ -65,7 +66,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 36px;color:var(--mute);fo
 <details><summary>Where does the data come from?</summary><p>Company, funding, team-size and job data comes from Crustdata's APIs, refreshed regularly. Each role shows when it was posted, and closed roles are removed as we detect them.</p></details>
 <details><summary>Can I cancel anytime?</summary><p>Yes. Monthly plans can be cancelled at any time and stay active until the end of the billing period.</p></details>
 <details><summary>Which currencies can I pay in?</summary><p>Indian rupees, US dollars, euros, pounds, Singapore dollars and UAE dirhams. Pick yours with the currency menu; we guess it from your time zone.</p></details>
-<details><summary>How much do agency plans cost?</summary><p>Agency plans are quoted for your team: the number of seats and how many clients you want to track. Use Contact us on either plan and we'll reply with a quote. Larger team, or need API access to the data? Say so in your message.</p></details>
+<details><summary>How much does the agency plan cost?</summary><p>The agency plan is quoted for your team: the number of seats and how many clients you want to track. Use Contact us and we'll reply with a quote. Larger team, or need API access to the data? Say so in your message.</p></details>
 <details><summary>Do prices include tax?</summary><p>No. In India, 18% GST is added at checkout. Elsewhere, local taxes are added where they apply.</p></details>
 <details><summary>Is payment live?</summary><p>Not yet. Checkout is a preview: nothing is charged and no payment details are collected.</p></details>
 </section>
@@ -79,8 +80,7 @@ const PLANS={
   {id:'pro',name:'Pro',for:'For an active job search',m:2000,pop:true,feat:['Daily updates, with closed roles removed','Alerts when a startup in your city raises and posts your kind of role','Unlimited AI research on any company','Roles ranked against your resume','Hiring manager or team lead for each role'],cta:'Get Pro'}
  ],
  agency:[
-  {id:'starter',name:'Client Finder',for:'For a solo recruiter',m:null,feat:['Every startup that raised in the last 90 days, with hiring volume by function','Team growth and "likely to need an agency" score','Founders and heads of talent to contact','CSV export, 1 seat'],cta:'Contact us'},
-  {id:'growth',name:'Agency Growth',for:'For a recruiting team',m:null,pop:true,feat:['Everything in Client Finder, for 3 seats','Same-day alerts when a target company raises','Verified work emails for decision-makers','CRM sync (HubSpot, Zoho)','Saved searches by city, sector and round'],cta:'Contact us'}
+  {id:'agency',name:'Recruiting Agency',for:'For recruiters and recruiting teams',m:null,feat:['Every startup that raised in the last 90 days, with hiring volume by function','Team growth and "likely to need an agency" score','Founders and heads of talent to contact','Verified work emails for decision-makers','Same-day alerts when a target company raises','Saved searches by city, sector and round','CSV export and CRM sync (HubSpot, Zoho)','Seats for your whole team'],cta:'Contact us'}
  ]};
 const CONTACT='tejaslolage17@gmail.com';   // where agency enquiries go: change here
 const CUR={INR:{pro:2000},USD:{pro:25},EUR:{pro:24},GBP:{pro:20},SGD:{pro:34},AED:{pro:92}};
@@ -91,6 +91,7 @@ const fmt=(n,c)=>new Intl.NumberFormat(c==='INR'?'en-IN':'en',{style:'currency',
 const taxNote=c=>c==='INR'?'+ 18% GST':'+ local taxes where applicable';
 let aud='cand',yearly=false,cur=guessCur();
 function render(){
+ document.getElementById('plans').classList.toggle('one',PLANS[aud].length===1);
  document.getElementById('plans').innerHTML=PLANS[aud].map(p=>{
   let price,note='';
   if(p.m===null){price='Contact us';note='Quoted for your team size and volume'}
