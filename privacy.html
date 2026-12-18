@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy · Rocketship Jobs</title>
+<meta name="description" content="What Rocketship Jobs stores, what it sends to other services, and how Sign in with Google is used.">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sea:#0a2540;--sky:#8fd3ff;--pink:#ff5c8a;--bg:light-dark(#f6f9fc,#071a2e);--card:light-dark(#fff,#0e2a47);--ink:light-dark(#0a2540,#e9f4ff);--mute:light-dark(#4a6079,#9fb7cf);--line:light-dark(#dbe5ef,#1d3d5f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+nav{background:var(--sea);color:#fff}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px}
+nav .brand{font-weight:700;text-decoration:none;font-size:18px}.brand b{color:var(--sky)}
+nav .links{display:flex;gap:6px}
+nav .links a{text-decoration:none;padding:8px 12px;border-radius:8px;color:#cfe3f5}
+nav .links a:hover{background:#0e3156;color:#fff}
+header{background:var(--sea);color:#fff;padding:28px 0 36px;text-align:center}
+h1{font-weight:300;font-size:clamp(30px,4vw,44px);line-height:1.1;margin:0 0 8px}
+h1 b{font-weight:700;color:var(--sky)}
+header p{color:#cfe3f5;margin:0}
+main{max-width:760px;margin:0 auto;padding:28px max(4vw,16px) 56px}
+h2{font-size:22px;margin:30px 0 6px}
+p,li{margin:8px 0}
+ul{padding-left:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:18px 0}
+footer{border-top:1px solid var(--line);padding:22px 0 36px;color:var(--mute);font-size:14px}
+</style></head><body>
+<nav><div class="wrap"><a class="brand" href="/">Rocketship <b>Jobs</b></a><div class="links"><a href="/">Job board</a><a href="/pricing.html">Pricing</a></div></div></nav>
+<header><div class="wrap"><h1>Privacy <b>policy</b></h1><p>Last updated 19 December 2026</p></div></header>
+<main>
+<p>Rocketship Jobs is a free job board for startups that just raised money and are hiring, built by Tejas Lolage. This page says what the site keeps, what it passes to other services, and how the optional Sign in with Google is used. Questions: <a href="mailto:tejaslolage17@gmail.com">tejaslolage17@gmail.com</a>.</p>
+
+<h2>Using the job board</h2>
+<p>You do not need an account. Your filters, shortlist, chat history and sign-in session are saved in your own browser (local storage), not on our servers. Use "Clear chat", sign out, or clear this site's data in your browser to remove them.</p>
+
+<h2>Asking the AI</h2>
+<p>When you ask a question in the chat panel, the question and the recent messages of that chat are sent to our server (hosted on Fly.io) and on to OpenAI, which writes the answer. If you ask about a particular company, the company name may also be sent to Crustdata for web research. The server holds your messages only while the answer is being written. It does not save them or write them to its logs. OpenAI and Crustdata handle what they receive under their own terms.</p>
+
+<h2>Free question limits and your IP address</h2>
+<p>To limit free use, the server counts questions per visitor. If you are not signed in, it uses a one-way hash of your IP address. The hash is kept in the server's memory only and is cleared every day at 00:00 UTC and whenever the server restarts. We do not store your IP address ourselves. Our hosts (Vercel and Fly.io) see IP addresses as part of delivering web requests.</p>
+
+<h2>Sign in with Google (optional)</h2>
+<p>If you choose to sign in, Google tells us your Google account ID and verified email address. That is all we ask for: no Drive, Gmail, contacts, calendar or other Google data. We use it only to:</p>
+<ul>
+<li>show which account is signed in,</li>
+<li>count your questions for the day (5 a day instead of 2), and</li>
+<li>recognise the site owner's admin account.</li>
+</ul>
+<p>We do not save your email address in a database, send you email, sell or share it, or use it for advertising. The daily counter is kept in the server's memory against a hash of your account ID. Your browser keeps a signed session token for 30 days; signing out removes it.</p>
+<div class="card">Rocketship Jobs's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</div>
+
+<h2>Other services involved</h2>
+<ul>
+<li>Vercel hosts the website and Fly.io hosts the chat server.</li>
+<li>Google provides the sign-in button and the Hanken Grotesk font, so Google sees that your browser loaded them.</li>
+<li>OpenAI writes chat answers. Crustdata supplies the company, funding and job data and the web research.</li>
+<li>GitHub holds the site's code and daily data updates. None of it is about visitors.</li>
+</ul>
+
+<h2>Cookies</h2>
+<p>The site itself sets no cookies. Google's sign-in button may set its own.</p>
+
+<h2>Your choices</h2>
+<p>Because the server keeps nothing about you after a reply, there is nothing to delete on our side. To remove what is stored in your browser, use "Clear chat", sign out, or clear site data. For anything else, email the address above.</p>
+
+<h2>Changes</h2>
+<p>If this changes, the date at the top will change with it.</p>
+</main>
+<footer><div class="wrap">Rocketship Jobs · Built by Tejas Lolage with <a href="https://app.crustdata.com">Crustdata</a> data. · <a href="/privacy.html">Privacy</a></div></footer>
+</body></html>
