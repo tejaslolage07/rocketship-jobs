@@ -16,7 +16,7 @@ primary_region = "bom"          # Mumbai
   CHATS_PER_IP_DAILY = "2"          # free questions per visitor per day
   RESEARCH_PER_IP_DAILY = "1"       # of those, how many may use live web research (costs Crustdata credits)
   MAX_OUTPUT_TOKENS = "700"         # longest single answer from the model
-  MAX_TOKENS_PER_CHAT = "25000"     # most tokens one question may use in total (prompt + answer, all tool steps)
+  MAX_TOKENS_PER_CHAT = "40000"     # most tokens one question may use in total (prompt + answer, all tool steps)
   # Site-wide guards
   CHATS_DAILY = "500"
   RESEARCH_DAILY = "100"

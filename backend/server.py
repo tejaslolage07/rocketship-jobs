@@ -67,7 +67,7 @@ class Config:
         self.price_out = _f("PRICE_OUT_PER_M", 0.50)   # USD per 1M output tokens
         self.max_rounds = int(_f("MAX_TOOL_ROUNDS", 6))
         # Most tokens (prompt + answer, all tool rounds added up) one question may use before the model must answer.
-        self.max_tokens_chat = int(_f("MAX_TOKENS_PER_CHAT", 25000))
+        self.max_tokens_chat = int(_f("MAX_TOKENS_PER_CHAT", 40000))
         self.refresh_enabled = e("REFRESH_ENABLED", "1") == "1"
         hh, _, mm = e("REFRESH_AT_UTC", "00:17").partition(":")    # 00:17 UTC = 05:47 IST
         self.refresh_at = (int(hh), int(mm or 0))
@@ -575,6 +575,7 @@ def answer(messages: list[dict], ip: str) -> str:
         m = (resp.get("choices") or [{}])[0].get("message") or {}
         calls = m.get("tool_calls") or []
         if not calls:
+            log(f"question used {used} tokens in {_ + 1} step(s)")
             return (m.get("content") or "").strip()
         if used >= CFG.max_tokens_chat:        # budget spent: stop using tools and answer with what we have
             log(f"question hit the {CFG.max_tokens_chat}-token cap")
@@ -597,6 +598,7 @@ def answer(messages: list[dict], ip: str) -> str:
     resp = openai_chat(msgs, tools=False)
     u = resp.get("usage") or {}
     LIMITS.add_usage(int(u.get("prompt_tokens") or 0), int(u.get("completion_tokens") or 0))
+    log(f"question used {used + int(u.get('prompt_tokens') or 0) + int(u.get('completion_tokens') or 0)} tokens (forced final answer)")
     return (((resp.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
 
 
