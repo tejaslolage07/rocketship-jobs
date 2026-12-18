@@ -12,12 +12,15 @@ primary_region = "bom"          # Mumbai
   ALLOWED_ORIGINS = "https://rocketship-jobs.vercel.app"
   OPENAI_MODEL = "gpt-6-luna"
   OPENAI_REASONING_EFFORT = "none"
-  # Daily spending guards (reset 00:00 UTC)
-  CHATS_PER_IP_DAILY = "30"
+  # Free-tier guards. Counters are per visitor (hashed IP) and reset at 00:00 UTC; a restart or deploy also resets them.
+  CHATS_PER_IP_DAILY = "2"          # free questions per visitor per day
+  RESEARCH_PER_IP_DAILY = "1"       # of those, how many may use live web research (costs Crustdata credits)
+  MAX_OUTPUT_TOKENS = "700"         # longest single answer from the model
+  MAX_TOKENS_PER_CHAT = "25000"     # most tokens one question may use in total (prompt + answer, all tool steps)
+  # Site-wide guards
   CHATS_DAILY = "500"
-  DAILY_BUDGET_USD = "2"
-  RESEARCH_PER_IP_DAILY = "5"
   RESEARCH_DAILY = "100"
+  DAILY_BUDGET_USD = "2"
   # Daily Crustdata refresh: 00:17 UTC = 05:47 IST, at most 25 credits per run
   REFRESH_ENABLED = "1"
   REFRESH_AT_UTC = "00:17"

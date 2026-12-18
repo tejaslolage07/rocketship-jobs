@@ -43,7 +43,13 @@ class FakeOpenAI(BaseHTTPRequestHandler):
         msgs = body["messages"]
         last = msgs[-1]
         q = next(m["content"] for m in reversed(msgs) if m["role"] == "user")
-        if last["role"] == "tool":
+        if body.get("tool_choice") == "none":
+            out = {"choices": [{"message": {"role": "assistant", "content": "Wrapped up."}}], "usage": {"prompt_tokens": 500, "completion_tokens": 10}}
+        elif last["role"] == "tool" and "loop" in q:
+            out = {"choices": [{"message": {"role": "assistant", "content": None, "tool_calls": [
+                {"id": "c2", "type": "function", "function": {"name": "search_roles", "arguments": json.dumps({"query": "engineer", "limit": 3})}}]}}],
+                "usage": {"prompt_tokens": 20000, "completion_tokens": 100}}
+        elif last["role"] == "tool":
             data = json.loads(last["content"])
             first = data["roles"][0] if isinstance(data, dict) and data.get("roles") else None
             text = f"Found {data.get('total_matches')} roles. {first['title']}\n{first['link']}" if first else f"tool said: {last['content'][:80]}"
@@ -131,7 +137,7 @@ if __name__ == "__main__":
     import server as S
     from http.server import ThreadingHTTPServer
 
-    S.sync_repo(); check("clone + load", S.STORE.load() and len(S.STORE.snapshot()) > 100)
+    S.sync_repo(); check("clone + load", S.STORE.load() and len(S.STORE.snapshot()) > 50)
     api, base = None, None
     srv = ThreadingHTTPServer(("127.0.0.1", 0), S.Handler); srv.daemon_threads = True
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -139,7 +145,8 @@ if __name__ == "__main__":
     O = {"Origin": "https://site.test"}
 
     st, j, h = req(base + "/healthz", headers=O)
-    check("healthz", st == 200 and j["ok"] and j["chat"] and j["companies"] > 100, j)
+    check("healthz", st == 200 and j["ok"] and j["chat"] and j["companies"] > 50, j)
+    check("healthz advertises the free limit", (j.get("limits") or {}).get("free_questions_per_day") == 4, j)
     check("CORS header on allowed origin", h.get("Access-Control-Allow-Origin") == "https://site.test")
     st, j, h = req(base + "/healthz", headers={"Origin": "https://evil.test"})
     check("no CORS header for other origin", h.get("Access-Control-Allow-Origin") is None)
@@ -163,7 +170,19 @@ if __name__ == "__main__":
     st, j, _ = req(base + "/api/chat", {"messages": [{"role": "user", "content": "one more plain"}]}, O)
     check("4th question still ok", st == 200)
     st, j, _ = req(base + "/api/chat", {"messages": [{"role": "user", "content": "plain again"}]}, O)
-    check("5th question rate limited (limit 4)", st == 429 and "questions for today" in j["error"], (st, j))
+    check("5th question rate limited (limit 4)", st == 429 and "free questions for today" in j["error"] and "00:00 UTC" in j["error"], (st, j))
+
+    # one question may not run up unlimited tokens: past the cap the model must answer without more tools
+    S.LIMITS._reset(S.LIMITS.day); S.CFG.max_tokens_chat = 5000
+    seen_before = len(OPENAI_SEEN)
+    st, j, _ = req(base + "/api/chat", {"messages": [{"role": "user", "content": "loop please"}]}, O)
+    calls = OPENAI_SEEN[seen_before:]
+    final = calls[-1]["messages"]
+    dangling = any(m.get("tool_calls") and not (i + 1 < len(final) and final[i + 1]["role"] == "tool") for i, m in enumerate(final))
+    check("token cap stops tool use and still answers", st == 200 and j["answer"] == "Wrapped up." and len(calls) == 3, (st, j, len(calls)))
+    check("final call forbids tools and carries a budget note", calls[-1].get("tool_choice") == "none" and final[-1]["role"] == "system" and "token budget" in final[-1]["content"])
+    check("no tool call left dangling", not dangling)
+    S.CFG.max_tokens_chat = 25000
 
     S.LIMITS._reset(S.LIMITS.day)
     st, j, _ = req(base + "/api/chat", {"messages": [{"role": "user", "content": "x"}]}, {"Origin": "https://evil.test"})

@@ -394,6 +394,7 @@ sg.addEventListener('click',e=>{const b=e.target.closest('button');if(b)ask(b.te
 async function backendSample(h,o){
  const r=await fetch(API_BASE+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:h.map(m=>({role:m.role,content:m.content}))}),signal:o&&o.signal});
  let j={};try{j=await r.json()}catch(e){}
+ if(typeof j.remaining_today==='number'){const n=j.remaining_today;document.getElementById('askNote').textContent=n>0?`${n} free question${n===1?'':'s'} left today.`:'That was your last free question for today. They reset every day at 00:00 UTC (5:30 am IST).'}
  if(!r.ok){const e=new Error(j.error||'request failed');e.code=r.status===429?'rate_limited':'http';e.msg=j.error;throw e}
  if(o&&o.onText)o.onText({text:j.answer||''});return {text:j.answer||''}}
 async function enableBackend(){
@@ -402,6 +403,7 @@ async function enableBackend(){
  try{const c=new AbortController();const t=setTimeout(()=>c.abort(),6000);
   const r=await fetch(API_BASE+'/healthz',{signal:c.signal});clearTimeout(t);const j=await r.json();if(!j.ok||!j.chat)throw new Error('offline');
   sample=backendSample;BACKEND=true;AI='AI';
+  const lim=j.limits&&j.limits.free_questions_per_day;if(lim)note.textContent=`Free: ${lim} question${lim===1?'':'s'} a day. Ask about how this was built, where the data comes from, or what a company does.`;
   document.documentElement.classList.remove('noclaude');
   document.getElementById('askSec').setAttribute('aria-label','Ask AI');document.querySelector('#askSec h2').textContent='Ask AI about this project';document.getElementById('askFab').textContent='Ask AI';
   render();

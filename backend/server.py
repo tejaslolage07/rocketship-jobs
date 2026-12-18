@@ -16,7 +16,7 @@ Secrets come from environment variables (set with `fly secrets set`); nothing is
   ADMIN_TOKEN         any long random string, protects /admin/refresh
 Settings (all optional, see CFG below): OPENAI_MODEL, OPENAI_REASONING_EFFORT, ALLOWED_ORIGINS,
   CHATS_PER_IP_DAILY, CHATS_DAILY, RESEARCH_PER_IP_DAILY, RESEARCH_DAILY, DAILY_BUDGET_USD,
-  REFRESH_ENABLED, REFRESH_AT_UTC, MAX_CREDITS.
+  MAX_OUTPUT_TOKENS, MAX_TOKENS_PER_CHAT, REFRESH_ENABLED, REFRESH_AT_UTC, MAX_CREDITS.
 """
 from __future__ import annotations
 
@@ -58,14 +58,16 @@ class Config:
         self.allowed = [o.strip().rstrip("/") for o in
                         e("ALLOWED_ORIGINS", "https://rocketship-jobs.vercel.app").split(",") if o.strip()]
         # Spending guards (all reset at 00:00 UTC; counters live in memory, so a restart resets them).
-        self.chats_ip = int(_f("CHATS_PER_IP_DAILY", 30))
+        self.chats_ip = int(_f("CHATS_PER_IP_DAILY", 2))      # free questions per visitor per day
         self.chats_all = int(_f("CHATS_DAILY", 500))
-        self.research_ip = int(_f("RESEARCH_PER_IP_DAILY", 5))
+        self.research_ip = int(_f("RESEARCH_PER_IP_DAILY", 1))
         self.research_all = int(_f("RESEARCH_DAILY", 100))
         self.budget_usd = _f("DAILY_BUDGET_USD", 2.0)
         self.price_in = _f("PRICE_IN_PER_M", 0.10)     # USD per 1M input tokens (gpt-6-luna list price)
         self.price_out = _f("PRICE_OUT_PER_M", 0.50)   # USD per 1M output tokens
         self.max_rounds = int(_f("MAX_TOOL_ROUNDS", 6))
+        # Most tokens (prompt + answer, all tool rounds added up) one question may use before the model must answer.
+        self.max_tokens_chat = int(_f("MAX_TOKENS_PER_CHAT", 25000))
         self.refresh_enabled = e("REFRESH_ENABLED", "1") == "1"
         hh, _, mm = e("REFRESH_AT_UTC", "00:17").partition(":")    # 00:17 UTC = 05:47 IST
         self.refresh_at = (int(hh), int(mm or 0))
@@ -278,7 +280,9 @@ class Limits:
             if self.spend >= CFG.budget_usd or self.chats >= CFG.chats_all:
                 return "The assistant has reached its daily limit. Please try again tomorrow."
             if self.chat_ip.get(ip, 0) >= CFG.chats_ip:
-                return f"You've used your {CFG.chats_ip} questions for today. Please come back tomorrow."
+                n = CFG.chats_ip
+                return (f"You've used your {n} free question{'s' if n != 1 else ''} for today. "
+                        "They reset every day at 00:00 UTC (5:30 am IST).")
             self.chat_ip[ip] = self.chat_ip.get(ip, 0) + 1
             self.chats += 1
             return None
@@ -561,14 +565,22 @@ def openai_chat(msgs: list, tools: bool = True) -> dict:
 def answer(messages: list[dict], ip: str) -> str:
     msgs: list = [{"role": "system", "content": system_prompt()}, *messages]
     ctx = {"ip": ip}
+    used = 0                                   # tokens this one question has used so far
     for _ in range(CFG.max_rounds):
         resp = openai_chat(msgs)
         u = resp.get("usage") or {}
-        LIMITS.add_usage(int(u.get("prompt_tokens") or 0), int(u.get("completion_tokens") or 0))
+        tin, tout = int(u.get("prompt_tokens") or 0), int(u.get("completion_tokens") or 0)
+        LIMITS.add_usage(tin, tout)
+        used += tin + tout
         m = (resp.get("choices") or [{}])[0].get("message") or {}
         calls = m.get("tool_calls") or []
         if not calls:
             return (m.get("content") or "").strip()
+        if used >= CFG.max_tokens_chat:        # budget spent: stop using tools and answer with what we have
+            log(f"question hit the {CFG.max_tokens_chat}-token cap")
+            msgs.append({"role": "system", "content": "This question has used its token budget. "
+                         "Answer now from what you already have, in a few sentences, without calling tools."})
+            break
         msgs.append({"role": "assistant", "content": m.get("content"), "tool_calls": calls})
         for tc in calls:
             fn = (tc.get("function") or {})
@@ -663,7 +675,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send(200, {"ok": True, "chat": bool(secret("OPENAI_API_KEY")) and bool(data),
                             "companies": len(data), "roles": sum(len(c["jobs"]) for c in data),
                             "last_refresh": STORE.last_run, "refresh": {"running": REFRESH["running"],
-                                                                         "last_ok": REFRESH["last_ok"]}})
+                                                                         "last_ok": REFRESH["last_ok"]},
+                            "limits": {"free_questions_per_day": CFG.chats_ip}})
         else:
             self.send(404, {"error": "not found"})
 
