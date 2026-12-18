@@ -3,6 +3,8 @@
 One small process, standard library only:
   * POST /api/chat       answers questions about the job data with an OpenAI model and tools
   * GET  /healthz        status (also used by the site to decide whether to show the chat)
+  * POST /auth/google    swap a Google sign-in token for a signed session (needs GOOGLE_CLIENT_ID)
+  * GET  /auth/me        who am I, and how many questions are left today
   * POST /admin/refresh  run the refresh now (needs ADMIN_TOKEN)
   * a scheduler thread runs scripts/refresh.py once a day, then commits the new data to GitHub,
     which makes Vercel redeploy the site.
@@ -14,23 +16,30 @@ Secrets come from environment variables (set with `fly secrets set`); nothing is
   CRUSTDATA_API_KEY   required for the refresh and for live company research in chat
   GITHUB_TOKEN        fine-grained token with Contents: read and write on the repo (to push refreshed data)
   ADMIN_TOKEN         any long random string, protects /admin/refresh
+  SESSION_SECRET      optional; signs sign-in sessions (defaults to a key derived from ADMIN_TOKEN)
 Settings (all optional, see CFG below): OPENAI_MODEL, OPENAI_REASONING_EFFORT, ALLOWED_ORIGINS,
   CHATS_PER_IP_DAILY, CHATS_DAILY, RESEARCH_PER_IP_DAILY, RESEARCH_DAILY, DAILY_BUDGET_USD,
   MAX_OUTPUT_TOKENS, MAX_TOKENS_PER_CHAT, REFRESH_ENABLED, REFRESH_AT_UTC, MAX_CREDITS.
+Sign-in (public values, not secrets): GOOGLE_CLIENT_ID, ADMIN_EMAILS (comma separated, unlimited questions),
+  CHATS_PER_USER_DAILY, RESEARCH_PER_USER_DAILY.
 """
 from __future__ import annotations
 
+import base64
 import datetime as dt
 import hashlib
+import hmac
 import json
 import os
 import pathlib
 import re
+import secrets
 import subprocess
 import sys
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -62,6 +71,14 @@ class Config:
         self.chats_all = int(_f("CHATS_DAILY", 500))
         self.research_ip = int(_f("RESEARCH_PER_IP_DAILY", 1))
         self.research_all = int(_f("RESEARCH_DAILY", 100))
+        # Signed-in visitors get more than anonymous ones; admins are unlimited.
+        self.chats_user = int(_f("CHATS_PER_USER_DAILY", 5))
+        self.research_user = int(_f("RESEARCH_PER_USER_DAILY", 2))
+        self.google_client_id = e("GOOGLE_CLIENT_ID", "").strip()       # public value, safe to keep in fly.toml
+        self.tokeninfo_url = e("GOOGLE_TOKENINFO_URL", "https://oauth2.googleapis.com/tokeninfo")
+        self.admin_emails = {x.strip().lower() for x in e("ADMIN_EMAILS", "").split(",") if x.strip()}
+        self.session_days = int(_f("SESSION_DAYS", 30))
+        self.auth_per_ip_hour = int(_f("AUTH_PER_IP_HOURLY", 30))
         self.budget_usd = _f("DAILY_BUDGET_USD", 2.0)
         self.price_in = _f("PRICE_IN_PER_M", 0.10)     # USD per 1M input tokens (gpt-6-luna list price)
         self.price_out = _f("PRICE_OUT_PER_M", 0.50)   # USD per 1M output tokens
@@ -83,7 +100,8 @@ def secret(name: str) -> str:
 
 def log(*a) -> None:
     msg = " ".join(str(x) for x in a)
-    for s in (secret("OPENAI_API_KEY"), secret("CRUSTDATA_API_KEY"), secret("GITHUB_TOKEN"), secret("ADMIN_TOKEN")):
+    for s in (secret("OPENAI_API_KEY"), secret("CRUSTDATA_API_KEY"), secret("GITHUB_TOKEN"), secret("ADMIN_TOKEN"),
+              secret("SESSION_SECRET")):
         if s:
             msg = msg.replace(s, "***")
     print(time.strftime("%H:%M:%S"), msg, flush=True)
@@ -255,16 +273,90 @@ def scheduler() -> None:
         time.sleep(30)
 
 
+# ------------------------------------------------------------------ sign-in
+def _b64u(b: bytes) -> str:
+    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+
+def _b64d(t: str) -> bytes:
+    return base64.urlsafe_b64decode(t + "=" * (-len(t) % 4))
+
+
+def _session_key() -> bytes:
+    k = secret("SESSION_SECRET")
+    if k:
+        return k.encode()
+    if secret("ADMIN_TOKEN"):          # stable across restarts without another secret to manage
+        return hmac.new(secret("ADMIN_TOKEN").encode(), b"rocketship-session-v1", hashlib.sha256).digest()
+    return secrets.token_bytes(32)     # last resort: sessions end whenever the server restarts
+
+
+SESSION_KEY = _session_key()
+
+
+def make_session(sub: str, email: str) -> str:
+    body = _b64u(json.dumps({"s": sub, "e": email, "x": int(time.time()) + CFG.session_days * 86400},
+                            separators=(",", ":")).encode())
+    return body + "." + _b64u(hmac.new(SESSION_KEY, body.encode(), hashlib.sha256).digest())
+
+
+def read_session(tok: str | None) -> dict | None:
+    try:
+        body, sig = (tok or "").split(".")
+        if not hmac.compare_digest(sig, _b64u(hmac.new(SESSION_KEY, body.encode(), hashlib.sha256).digest())):
+            return None
+        d = json.loads(_b64d(body))
+        return d if d["x"] > time.time() and d["s"] and d["e"] else None
+    except Exception:
+        return None
+
+
+def verify_google(credential: str) -> dict | None:
+    """Check a Google sign-in token with Google and return {sub, email, name}, or None if it is not valid for this site."""
+    if not CFG.google_client_id or not credential or len(credential) > 4096:
+        return None
+    try:
+        url = CFG.tokeninfo_url + "?" + urllib.parse.urlencode({"id_token": credential})
+        with urllib.request.urlopen(url, timeout=8) as r:
+            d = json.loads(r.read())
+        ok = (d.get("aud") == CFG.google_client_id
+              and d.get("iss") in ("accounts.google.com", "https://accounts.google.com")
+              and int(d.get("exp", 0)) > time.time()
+              and str(d.get("email_verified")).lower() == "true" and d.get("sub") and d.get("email"))
+    except Exception as e:
+        log("google token check failed:", repr(e)[:160])
+        return None
+    return {"sub": str(d["sub"]), "email": str(d["email"]).lower(), "name": d.get("given_name") or d.get("name") or ""} if ok else None
+
+
+def anon(ip_hash: str) -> dict:
+    return {"key": "ip:" + ip_hash, "kind": "anon", "email": None}
+
+
+def signed_in(sub: str, email: str) -> dict:
+    return {"key": "u:" + hashlib.sha256(sub.encode()).hexdigest()[:16],
+            "kind": "admin" if email.lower() in CFG.admin_emails else "user", "email": email}
+
+
+def chat_cap(who: dict) -> int | None:        # None means unlimited
+    return None if who["kind"] == "admin" else CFG.chats_user if who["kind"] == "user" else CFG.chats_ip
+
+
+def research_cap(who: dict) -> int | None:
+    return None if who["kind"] == "admin" else CFG.research_user if who["kind"] == "user" else CFG.research_ip
+
+
 # ------------------------------------------------------------------ limits
 class Limits:
     def __init__(self) -> None:
         self.lock = threading.Lock()
+        self.auth_tries: dict[str, list[float]] = {}
         self._reset(None)
 
     def _reset(self, day) -> None:
         self.day = day
-        self.chat_ip: dict[str, int] = {}
-        self.research_ip: dict[str, int] = {}
+        self.chat_by: dict[str, int] = {}
+        self.research_by: dict[str, int] = {}
         self.chats = self.research = 0
         self.spend = 0.0
 
@@ -273,31 +365,56 @@ class Limits:
         if today != self.day:
             self._reset(today)
 
-    def take_chat(self, ip: str) -> str | None:
+    def take_chat(self, who: dict) -> str | None:
         """Returns an error message when over a limit, otherwise counts the question and returns None."""
         with self.lock:
             self._roll()
+            cap = chat_cap(who)
+            if cap is None:                      # admin: no daily counts, no site-wide cap
+                return None
             if self.spend >= CFG.budget_usd or self.chats >= CFG.chats_all:
                 return "The assistant has reached its daily limit. Please try again tomorrow."
-            if self.chat_ip.get(ip, 0) >= CFG.chats_ip:
-                n = CFG.chats_ip
-                return (f"You've used your {n} free question{'s' if n != 1 else ''} for today. "
+            if self.chat_by.get(who["key"], 0) >= cap:
+                if who["kind"] == "user":
+                    return (f"You've used your {cap} questions for today. "
+                            "They reset every day at 00:00 UTC (5:30 am IST).")
+                hint = f" Sign in with Google to get {CFG.chats_user} a day." if CFG.google_client_id else ""
+                return (f"You've used your {cap} free question{'s' if cap != 1 else ''} for today.{hint} "
                         "They reset every day at 00:00 UTC (5:30 am IST).")
-            self.chat_ip[ip] = self.chat_ip.get(ip, 0) + 1
+            self.chat_by[who["key"]] = self.chat_by.get(who["key"], 0) + 1
             self.chats += 1
             return None
 
-    def left(self, ip: str) -> int:
-        with self.lock:
-            return max(0, CFG.chats_ip - self.chat_ip.get(ip, 0))
-
-    def take_research(self, ip: str) -> bool:
+    def left(self, who: dict) -> int | None:
         with self.lock:
             self._roll()
-            if self.research >= CFG.research_all or self.research_ip.get(ip, 0) >= CFG.research_ip:
+            cap = chat_cap(who)
+            return None if cap is None else max(0, cap - self.chat_by.get(who["key"], 0))
+
+    def take_research(self, who: dict) -> bool:
+        with self.lock:
+            self._roll()
+            cap = research_cap(who)
+            if cap is None:
+                return True
+            if self.research >= CFG.research_all or self.research_by.get(who["key"], 0) >= cap:
                 return False
-            self.research_ip[ip] = self.research_ip.get(ip, 0) + 1
+            self.research_by[who["key"]] = self.research_by.get(who["key"], 0) + 1
             self.research += 1
+            return True
+
+    def take_auth(self, ip_hash: str) -> bool:
+        """Sign-in attempts per address per hour, so this cannot be used to hammer Google."""
+        now = time.time()
+        with self.lock:
+            tries = [t for t in self.auth_tries.get(ip_hash, []) if now - t < 3600]
+            if len(tries) >= CFG.auth_per_ip_hour:
+                self.auth_tries[ip_hash] = tries
+                return False
+            tries.append(now)
+            self.auth_tries[ip_hash] = tries
+            if len(self.auth_tries) > 5000:
+                self.auth_tries = {k: v for k, v in self.auth_tries.items() if v and now - v[-1] < 3600}
             return True
 
     def add_usage(self, tin: int, tout: int) -> None:
@@ -430,7 +547,7 @@ def tool_research_company(a: dict, ctx: dict) -> dict:
         return {"error": "Live research is not configured. Answer from the page data."}
     if ctx.get("research_used"):
         return {"error": "Only one live research call per question. Answer with what you have."}
-    if not LIMITS.take_research(ctx["ip"]):
+    if not LIMITS.take_research(ctx["who"]):
         return {"error": "Live research limit reached for today. Answer from the page data and say so."}
     ctx["research_used"] = True
     name, site = str(a.get("name") or "")[:80], str(a.get("website") or "")[:80]
@@ -455,7 +572,7 @@ def tool_read_web_page(a: dict, ctx: dict) -> dict:
         return {"error": "Live research is not configured."}
     if ctx.get("fetch_used"):
         return {"error": "Only one page read per question."}
-    if not LIMITS.take_research(ctx["ip"]):
+    if not LIMITS.take_research(ctx["who"]):
         return {"error": "Live research limit reached for today."}
     ctx["fetch_used"] = True
     try:
@@ -562,9 +679,9 @@ def openai_chat(msgs: list, tools: bool = True) -> dict:
     raise RuntimeError("OpenAI request kept failing")
 
 
-def answer(messages: list[dict], ip: str) -> str:
+def answer(messages: list[dict], who: dict) -> str:
     msgs: list = [{"role": "system", "content": system_prompt()}, *messages]
-    ctx = {"ip": ip}
+    ctx = {"who": who}
     used = 0                                   # tokens this one question has used so far
     for _ in range(CFG.max_rounds):
         resp = openai_chat(msgs)
@@ -633,6 +750,21 @@ class Handler(BaseHTTPRequestHandler):
             or self.client_address[0]
         return hashlib.sha256(raw.encode()).hexdigest()[:16]
 
+    def who(self) -> tuple[dict, bool]:
+        """Who is asking, and whether a sign-in they sent was accepted."""
+        auth = self.headers.get("Authorization") or ""
+        if auth.startswith("Bearer "):
+            sess = read_session(auth[7:].strip())
+            if sess:
+                return signed_in(sess["s"], sess["e"]), True
+            return anon(self.ip()), False
+        return anon(self.ip()), True
+
+    def me(self, who: dict, ok: bool = True) -> dict:
+        cap = chat_cap(who)
+        return {"signed_in": who["kind"] != "anon", "plan": who["kind"], "email": who["email"],
+                "daily_limit": cap, "remaining_today": LIMITS.left(who), "session_ok": ok}
+
     def origin_ok(self) -> bool:
         o = (self.headers.get("Origin") or "").rstrip("/")
         return not o or "*" in CFG.allowed or o in CFG.allowed
@@ -665,7 +797,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Origin", o)
             self.send_header("Vary", "Origin")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
             self.send_header("Access-Control-Max-Age", "600")
         self.send_header("Content-Length", "0")
         self.end_headers()
@@ -678,7 +810,12 @@ class Handler(BaseHTTPRequestHandler):
                             "companies": len(data), "roles": sum(len(c["jobs"]) for c in data),
                             "last_refresh": STORE.last_run, "refresh": {"running": REFRESH["running"],
                                                                          "last_ok": REFRESH["last_ok"]},
-                            "limits": {"free_questions_per_day": CFG.chats_ip}})
+                            "limits": {"free_questions_per_day": CFG.chats_ip,
+                                       "signed_in_questions_per_day": CFG.chats_user},
+                            "auth": {"google_client_id": CFG.google_client_id or None}})
+        elif path == "/auth/me":
+            who, ok = self.who()
+            self.send(200, self.me(who, ok))
         else:
             self.send(404, {"error": "not found"})
 
@@ -686,6 +823,8 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path == "/api/chat":
             return self.chat()
+        if path == "/auth/google":
+            return self.auth_google()
         if path == "/admin/refresh":
             tok = secret("ADMIN_TOKEN")
             if not tok or self.headers.get("Authorization") != f"Bearer {tok}":
@@ -696,6 +835,20 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(202, {"started": True, "check": "GET /healthz"})
         self.send(404, {"error": "not found"})
 
+    def auth_google(self):
+        if not self.origin_ok():
+            return self.send(403, {"error": "origin not allowed"})
+        if not CFG.google_client_id:
+            return self.send(503, {"error": "Sign-in is not set up yet."})
+        if not LIMITS.take_auth(self.ip()):
+            return self.send(429, {"error": "Too many sign-in attempts. Please try again later."})
+        g = verify_google(str((self.read_json(8_000) or {}).get("credential") or ""))
+        if not g:
+            return self.send(401, {"error": "Google sign-in could not be verified. Please try again."})
+        who = signed_in(g["sub"], g["email"])
+        log(f"sign-in ok ({who['kind']})")
+        self.send(200, {**self.me(who), "session": make_session(g["sub"], g["email"]), "name": g["name"]})
+
     def chat(self):
         if not self.origin_ok():
             return self.send(403, {"error": "origin not allowed"})
@@ -705,21 +858,21 @@ class Handler(BaseHTTPRequestHandler):
         msgs = clean_messages((body or {}).get("messages"))
         if not msgs:
             return self.send(400, {"error": "Send a question (up to 1,500 characters)."})
-        ip = self.ip()
-        limited = LIMITS.take_chat(ip)
+        who, ok = self.who()
+        limited = LIMITS.take_chat(who)
         if limited:
-            return self.send(429, {"error": limited})
+            return self.send(429, {"error": limited, **self.me(who, ok)})
         if not CHAT_SLOTS.acquire(timeout=2):
             return self.send(429, {"error": "Lots of people are asking at once. Please try again in a moment."})
         try:
-            text = answer(msgs, ip)
+            text = answer(msgs, who)
         except Exception as e:
             log("chat failed:", repr(e)[:300])
             return self.send(502, {"error": "The assistant had a problem. Please try again."})
         finally:
             CHAT_SLOTS.release()
         self.send(200, {"answer": text or "I couldn't come up with an answer. Try rephrasing the question.",
-                        "remaining_today": LIMITS.left(ip)})
+                        **self.me(who, ok)})
 
 
 def main() -> None:

@@ -82,6 +82,30 @@ class FakeCrust(BaseHTTPRequestHandler):
         self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
 
 
+# ---- fake Google tokeninfo: the token text decides who it belongs to
+CLIENT_ID = "test-client.apps.googleusercontent.com"
+GOOGLE_SEEN = []
+
+
+class FakeGoogle(BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+
+    def do_GET(self):
+        import urllib.parse
+        tok = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("id_token", [""])[0]
+        GOOGLE_SEEN.append(tok)
+        base = {"iss": "https://accounts.google.com", "aud": CLIENT_ID, "exp": str(int(time.time()) + 3000),
+                "email_verified": "true", "sub": "sub-" + tok, "email": tok + "@test.dev", "given_name": tok}
+        claims = {"tok-user": {}, "tok-user2": {}, "tok-admin": {"email": "Admin@Test.dev"},
+                  "tok-badaud": {"aud": "someone-else"}, "tok-unverified": {"email_verified": "false"},
+                  "tok-expired": {"exp": str(int(time.time()) - 10)}, "tok-badiss": {"iss": "https://evil.test"}}.get(tok)
+        if claims is None:
+            self.send_response(400); b = b'{"error":"invalid_token"}'
+        else:
+            self.send_response(200); b = json.dumps({**base, **claims}).encode()
+        self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+
+
 # ---- local origin repo with a stub refresh script
 def make_origin():
     seed = TMP / "seed"
@@ -130,9 +154,12 @@ if __name__ == "__main__":
     bare = make_origin()
     oa, oa_url = serve(FakeOpenAI)
     cr, cr_url = serve(FakeCrust)
+    gg, gg_url = serve(FakeGoogle)
     os.environ.update(OPENAI_API_KEY="sk-test", CRUSTDATA_API_KEY="cd-test", ADMIN_TOKEN="adm", GIT_REMOTE_URL=str(bare),
                       REPO_DIR=str(TMP / "clone"), OPENAI_BASE_URL=oa_url + "/v1", CRUSTDATA_BASE_URL=cr_url,
-                      ALLOWED_ORIGINS="https://site.test", CHATS_PER_IP_DAILY="4", REFRESH_ENABLED="0")
+                      ALLOWED_ORIGINS="https://site.test", CHATS_PER_IP_DAILY="4", REFRESH_ENABLED="0",
+                      GOOGLE_CLIENT_ID=CLIENT_ID, GOOGLE_TOKENINFO_URL=gg_url + "/tokeninfo", ADMIN_EMAILS="admin@test.dev",
+                      CHATS_PER_USER_DAILY="3", RESEARCH_PER_USER_DAILY="1", AUTH_PER_IP_HOURLY="12")
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
     import server as S
     from http.server import ThreadingHTTPServer
@@ -183,6 +210,85 @@ if __name__ == "__main__":
     check("final call forbids tools and carries a budget note", calls[-1].get("tool_choice") == "none" and final[-1]["role"] == "system" and "token budget" in final[-1]["content"])
     check("no tool call left dangling", not dangling)
     S.CFG.max_tokens_chat = 25000
+
+    # ---- sign-in: Google token -> signed session -> more questions; admin unlimited
+    S.LIMITS._reset(S.LIMITS.day)
+    chat = lambda q, hdr=None: req(base + "/api/chat", {"messages": [{"role": "user", "content": q}]}, {**O, **(hdr or {})})
+    st, j, _ = req(base + "/healthz", headers=O)
+    check("healthz advertises sign-in and its limit", (j.get("auth") or {}).get("google_client_id") == CLIENT_ID
+          and j["limits"]["signed_in_questions_per_day"] == 3, j)
+    st, j, h = req(base + "/auth/me", headers=O)
+    check("anonymous /auth/me shows the free allowance", st == 200 and j["plan"] == "anon" and not j["signed_in"]
+          and j["daily_limit"] == 4 and j["remaining_today"] == 4, j)
+    st, j, h = req(base + "/auth/google", {"credential": "tok-user"}, O)
+    check("Google sign-in returns a session", st == 200 and j["plan"] == "user" and j["signed_in"] and j["session"]
+          and j["daily_limit"] == 3 and j["remaining_today"] == 3 and j["email"] == "tok-user@test.dev", j)
+    user_hdr = {"Authorization": "Bearer " + j["session"]}
+    check("Google was asked to verify the token", GOOGLE_SEEN and GOOGLE_SEEN[-1] == "tok-user")
+    for bad in ("tok-badaud", "tok-unverified", "tok-expired", "tok-badiss", "garbage"):
+        st, jj, _ = req(base + "/auth/google", {"credential": bad}, O)
+        check(f"sign-in refused for {bad}", st == 401 and "session" not in jj, (st, jj))
+    st, jj, _ = req(base + "/auth/google", {"nothing": 1}, O)
+    check("sign-in without a token refused", st == 401)
+    st, jj, _ = req(base + "/auth/google", {"credential": "tok-user"}, {"Origin": "https://evil.test"})
+    check("sign-in from another origin refused", st == 403)
+    st, j2, _ = req(base + "/auth/me", headers={**O, **user_hdr})
+    check("/auth/me with the session", j2["signed_in"] and j2["email"] == "tok-user@test.dev" and j2["remaining_today"] == 3, j2)
+
+    left = []
+    for i in range(3):
+        st, jj, _ = chat("plain " + str(i), user_hdr)
+        left.append((st, jj.get("remaining_today"), jj.get("plan")))
+    check("signed-in user gets 3 questions (more than the 4-per-IP anon limit would show separately)",
+          left == [(200, 2, "user"), (200, 1, "user"), (200, 0, "user")], left)
+    st, jj, _ = chat("plain 4th", user_hdr)
+    check("signed-in user is limited after their allowance", st == 429 and "You've used your 3 questions" in jj["error"]
+          and "free" not in jj["error"], (st, jj))
+    st, jj, _ = chat("plain anon")
+    check("anonymous allowance is separate from the signed-in one", st == 200 and jj["plan"] == "anon" and jj["remaining_today"] == 3, (st, jj))
+    st, j3, _ = req(base + "/auth/google", {"credential": "tok-user2"}, O)
+    st, jj, _ = chat("plain other user", {"Authorization": "Bearer " + j3["session"]})
+    check("a different account has its own allowance", st == 200 and jj["remaining_today"] == 2, (st, jj))
+
+    tampered = user_hdr["Authorization"][:-3] + "AAA"
+    st, jj, _ = chat("plain tampered", {"Authorization": tampered})
+    check("tampered session is treated as anonymous and flagged", st == 200 and jj["plan"] == "anon" and jj["session_ok"] is False, (st, jj))
+    S.CFG.session_days = -1
+    st, jx, _ = req(base + "/auth/google", {"credential": "tok-user2"}, O)
+    S.CFG.session_days = 30
+    st, jj, _ = chat("plain expired", {"Authorization": "Bearer " + jx["session"]})
+    check("expired session is treated as anonymous and flagged", st == 200 and jj["plan"] == "anon" and jj["session_ok"] is False, (st, jj))
+    forged = S.make_session("sub-x", "admin@test.dev")
+    saved_key = S.SESSION_KEY; S.SESSION_KEY = b"another key"
+    st, jj, _ = chat("plain forged", {"Authorization": "Bearer " + forged})
+    S.SESSION_KEY = saved_key
+    check("session signed with another key does not make anyone admin", st == 200 and jj["plan"] == "anon", (st, jj))
+    check("session key is stable across restarts (derived from ADMIN_TOKEN)", S._session_key() == S.SESSION_KEY)
+
+    st, ja, _ = req(base + "/auth/google", {"credential": "tok-admin"}, O)
+    adm_hdr = {"Authorization": "Bearer " + ja["session"]}
+    check("admin email (any letter case) is recognised", st == 200 and ja["plan"] == "admin" and ja["daily_limit"] is None, ja)
+    res = [chat("plain a" + str(i), adm_hdr) for i in range(9)]
+    check("admin is not limited", all(r[0] == 200 and r[1]["remaining_today"] is None for r in res), [r[0] for r in res])
+    S.CFG.budget_usd = 0.0
+    st, jj, _ = chat("plain blocked")
+    st2, jj2, _ = chat("plain admin through", adm_hdr)
+    check("site spend cap stops everyone except admin", st == 429 and "daily limit" in jj["error"] and st2 == 200, (st, st2))
+    S.CFG.budget_usd = 2.0
+    ru, rad = S.signed_in("sub-r", "r@test.dev"), S.signed_in("sub-a", "admin@test.dev")
+    check("research: user gets 1, admin unlimited", S.LIMITS.take_research(ru) and not S.LIMITS.take_research(ru)
+          and all(S.LIMITS.take_research(rad) for _ in range(5)))
+
+    h = req(base + "/auth/me", method="OPTIONS", headers=O)[2]
+    check("CORS preflight allows the Authorization header", "Authorization" in (h.get("Access-Control-Allow-Headers") or ""), dict(h))
+    for _ in range(20):
+        st, _, _ = req(base + "/auth/google", {"credential": "garbage"}, O)
+    check("sign-in attempts are rate limited per address", st == 429, st)
+    S.LIMITS.auth_tries.clear()
+    cid = S.CFG.google_client_id; S.CFG.google_client_id = ""
+    st, _, _ = req(base + "/auth/google", {"credential": "tok-user"}, O)
+    S.CFG.google_client_id = cid
+    check("sign-in reports not set up when no client id", st == 503, st)
 
     S.LIMITS._reset(S.LIMITS.day)
     st, j, _ = req(base + "/api/chat", {"messages": [{"role": "user", "content": "x"}]}, {"Origin": "https://evil.test"})

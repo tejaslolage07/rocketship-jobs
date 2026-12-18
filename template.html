@@ -152,6 +152,9 @@ body.rzing{cursor:col-resize;user-select:none}
 #askq:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .sugg{display:flex;flex-wrap:wrap;gap:8px}
 .sugg button{min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:14px}
+.askmeta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;empty-cells:hide}.askmeta:not(:has(>:not([hidden]))){display:none}
+.askwho{font-size:14px;color:var(--mute);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+#gsiBtn{min-height:32px;color-scheme:light}
 .askco{font-size:14px;color:var(--mute);background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;min-height:36px;align-self:flex-start}
 .msg.u{align-self:flex-end}.msg.a{align-self:flex-start}
 @media(max-width:900px){.ask{top:auto;bottom:0;width:100%;height:78dvh;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.3);transform:translateY(105%);transition:transform .25s}.ask.open{transform:none}}
@@ -165,6 +168,7 @@ body.rzing{cursor:col-resize;user-select:none}
  <div class="rz" id="rz" role="separator" aria-orientation="vertical" aria-label="Resize chat panel" tabindex="0" title="Drag to resize, double-click to reset"></div>
  <h2>Ask Claude about this project</h2>
  <p class="sub" id="askNote">Ask anything: how it was built, where the data comes from, what a company does, or which ones fit your skills.</p>
+ <div class="askmeta"><span class="askwho" id="askWho" hidden></span><button type="button" class="askco" id="askOut" hidden>Sign out</button><div id="gsiBtn" hidden></div><button type="button" class="askco" id="askClear" title="Chats are saved in this browser only" hidden>Clear chat</button></div>
  <div class="sugg" id="sugg"></div>
  <div class="log" id="log" aria-live="polite"></div>
  <form class="askrow" id="askf"><textarea id="askq" rows="1" placeholder="Ask a question…"></textarea><button class="btn" id="askb" type="submit">Ask</button></form>
@@ -372,6 +376,15 @@ async function crust(){if(!mcpP)mcpP=(window.claude&&window.claude.use?window.cl
 const setMsg=(el,txt)=>{el.textContent='';const parts=String(txt).split(/(https?:\/\/[^\s<>"')\]]+)/g);
  parts.forEach((p,i)=>{if(i%2){const a=document.createElement('a');a.href=p.replace(/[.,;:]+$/,'');a.textContent=p;a.target='_blank';a.rel='noopener';el.appendChild(a)}else if(p)el.appendChild(document.createTextNode(p))})};
 const bubble=(cls,txt)=>{const d=document.createElement('div');d.className='msg '+cls;d.textContent=txt;logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight;return d};
+const CHAT_KEY='jrnh-chat',clearBtn=document.getElementById('askClear');let items=[];
+const chatSave=()=>{try{if(items.length)localStorage.setItem(CHAT_KEY,JSON.stringify({v:1,items:items.slice(-40),hist}));else localStorage.removeItem(CHAT_KEY)}catch(e){}};
+const showBubble=m=>{const b=bubble(m.c,'');if(m.c==='a')setMsg(b,m.t);else b.textContent=m.t};
+clearBtn.onclick=()=>{if(busy)return;items=[];hist=[];logEl.textContent='';chatSave();clearBtn.hidden=true};
+try{const s=JSON.parse(localStorage.getItem(CHAT_KEY)||'null');
+ if(s&&s.v===1&&Array.isArray(s.items)&&Array.isArray(s.hist)){
+  items=s.items.filter(m=>m&&(m.c==='u'||m.c==='a')&&typeof m.t==='string').slice(-40).map(m=>({c:m.c,t:m.t.slice(0,8000)}));
+  hist=s.hist.filter(m=>m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string').slice(-12);
+  items.forEach(showBubble);clearBtn.hidden=!items.length}}catch(e){items=[];hist=[]}
 async function ask(q){
  q=(q||'').trim();if(!q||busy)return;
  if(!sample){bubble('a err','Asking Claude only works when this page is opened in Claude.');return}
@@ -379,7 +392,8 @@ async function ask(q){
  hist.push({role:'user',content:(hist.length||BACKEND)?q:SYS+'\n\nQuestion: '+q});
  ctrl=new AbortController();
  try{const r=await sample(hist,{tools,cache:false,signal:ctrl.signal,onText:({text})=>{setMsg(out,text)}});
-  setMsg(out,r.text||'(no answer)');hist.push({role:'assistant',content:r.text||''});if(hist.length>12)hist=[hist[0],...hist.slice(-10)];}
+  setMsg(out,r.text||'(no answer)');hist.push({role:'assistant',content:r.text||''});if(hist.length>12)hist=[hist[0],...hist.slice(-10)];
+  items.push({c:'u',t:q},{c:'a',t:r.text||''});chatSave();clearBtn.hidden=false;}
  catch(e){hist.pop();out.classList.add('err');out.textContent=e&&e.msg?e.msg:e&&e.code==='rate_limited'?'Too many questions at once. Wait a moment and try again.':e&&e.code==='not_granted'?'Claude access was not allowed for this page.':'Something went wrong. Please try again.'}
  busy=false;askb.disabled=false;
 }
@@ -392,10 +406,44 @@ document.getElementById('askf').addEventListener('submit',e=>{e.preventDefault()
 const SUG=['How was this built?','Which city has the most roles?','What does Astrobase do?','Top AI engineer jobs by team growth, with links'];
 const sg=document.getElementById('sugg');sg.innerHTML=SUG.map(s=>`<button type="button">${esc(s)}</button>`).join('');
 sg.addEventListener('click',e=>{const b=e.target.closest('button');if(b)ask(b.textContent)});
+const AUTH={session:null,email:null,plan:'anon',limit:null,left:null,google:null,lim:{free:null,user:null}};
+try{AUTH.session=localStorage.getItem('jrnh-session')||null;AUTH.email=localStorage.getItem('jrnh-email')||null}catch(e){}
+if(AUTH.session)AUTH.plan='user';
+const authHdr=()=>AUTH.session?{Authorization:'Bearer '+AUTH.session}:{};
+const saveAuth=()=>{try{if(AUTH.session){localStorage.setItem('jrnh-session',AUTH.session);localStorage.setItem('jrnh-email',AUTH.email||'')}else{localStorage.removeItem('jrnh-session');localStorage.removeItem('jrnh-email')}}catch(e){}};
+function renderAuth(){
+ const note=document.getElementById('askNote'),who=document.getElementById('askWho'),out=document.getElementById('askOut'),btn=document.getElementById('gsiBtn');
+ const inn=!!AUTH.session&&AUTH.plan!=='anon',n=AUTH.left,lim=AUTH.limit,q=k=>`${k} question${k===1?'':'s'}`;
+ const reset='They reset every day at 00:00 UTC (5:30 am IST).',more=AUTH.google&&AUTH.lim.user?` Sign in with Google for ${AUTH.lim.user} a day.`:'';
+ let t;
+ if(inn)t=AUTH.plan==='admin'?'Signed in as admin: unlimited questions.':n==null?(lim?`Signed in: ${q(lim)} a day.`:'Signed in.'):n>0?`${q(n)} left today (of ${lim}).`:`That was your last question for today. ${reset}`;
+ else{const f=lim||AUTH.lim.free||2;t=n==null||n===f?`Free: ${q(f)} a day.${more} Ask about how this was built, where the data comes from, or what a company does.`:n>0?`${n} free question${n===1?'':'s'} left today.${more}`:`That was your last free question for today.${more} ${reset}`}
+ note.textContent=t;who.hidden=!inn;who.textContent=inn?AUTH.email||'':'';out.hidden=!inn;btn.hidden=!(AUTH.google&&!inn)}
+function applyMe(j){
+ if(!j||typeof j!=='object')return;
+ if(j.session_ok===false&&AUTH.session){AUTH.session=null;AUTH.email=null;saveAuth();toast('Your sign-in expired. Please sign in again.')}
+ AUTH.plan=AUTH.session?(j.plan||'user'):'anon';
+ if('daily_limit' in j)AUTH.limit=j.daily_limit;if('remaining_today' in j)AUTH.left=j.remaining_today;
+ if(AUTH.session&&j.email){AUTH.email=j.email;saveAuth()}
+ renderAuth()}
+async function onGoogle(resp){
+ document.getElementById('askNote').textContent='Signing you in…';
+ try{const r=await fetch(API_BASE+'/auth/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential:resp&&resp.credential})});
+  const j=await r.json();if(!r.ok||!j.session)throw new Error(j.error||'failed');
+  AUTH.session=j.session;AUTH.email=j.email;saveAuth();applyMe(j);toast('Signed in')}
+ catch(e){renderAuth();toast('Google sign-in did not work. Please try again.')}}
+function initGoogle(){
+ const go=()=>{try{google.accounts.id.initialize({client_id:AUTH.google,callback:onGoogle,cancel_on_tap_outside:true});
+  google.accounts.id.renderButton(document.getElementById('gsiBtn'),{theme:'outline',size:'medium',text:'signin_with',shape:'pill'})}catch(e){}};
+ if(window.google&&google.accounts&&google.accounts.id)return go();
+ const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.defer=true;sc.onload=go;document.head.appendChild(sc)}
+document.getElementById('askOut').onclick=async()=>{
+ AUTH.session=null;AUTH.email=null;saveAuth();try{google.accounts.id.disableAutoSelect()}catch(e){}
+ try{applyMe(await (await fetch(API_BASE+'/auth/me')).json())}catch(e){AUTH.plan='anon';AUTH.left=null;AUTH.limit=null;renderAuth()}}
 async function backendSample(h,o){
- const r=await fetch(API_BASE+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:h.map(m=>({role:m.role,content:m.content}))}),signal:o&&o.signal});
+ const r=await fetch(API_BASE+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json',...authHdr()},body:JSON.stringify({messages:h.map(m=>({role:m.role,content:m.content}))}),signal:o&&o.signal});
  let j={};try{j=await r.json()}catch(e){}
- if(typeof j.remaining_today==='number'){const n=j.remaining_today;document.getElementById('askNote').textContent=n>0?`${n} free question${n===1?'':'s'} left today.`:'That was your last free question for today. They reset every day at 00:00 UTC (5:30 am IST).'}
+ applyMe(j);
  if(!r.ok){const e=new Error(j.error||'request failed');e.code=r.status===429?'rate_limited':'http';e.msg=j.error;throw e}
  if(o&&o.onText)o.onText({text:j.answer||''});return {text:j.answer||''}}
 async function enableBackend(){
@@ -404,10 +452,13 @@ async function enableBackend(){
  try{const c=new AbortController();const t=setTimeout(()=>c.abort(),6000);
   const r=await fetch(API_BASE+'/healthz',{signal:c.signal});clearTimeout(t);const j=await r.json();if(!j.ok||!j.chat)throw new Error('offline');
   sample=backendSample;BACKEND=true;AI='AI';
-  const lim=j.limits&&j.limits.free_questions_per_day;if(lim)note.textContent=`Free: ${lim} question${lim===1?'':'s'} a day. Ask about how this was built, where the data comes from, or what a company does.`;
+  const lim=j.limits&&j.limits.free_questions_per_day;AUTH.lim={free:lim||null,user:(j.limits&&j.limits.signed_in_questions_per_day)||null};AUTH.google=(j.auth&&j.auth.google_client_id)||null;
+  if(lim){AUTH.limit=lim;renderAuth()}
   document.documentElement.classList.remove('noclaude');
   document.getElementById('askSec').setAttribute('aria-label','Ask AI');document.querySelector('#askSec h2').textContent='Ask AI about this project';document.getElementById('askFab').textContent='Ask AI';
   render();
+  try{const mr=await fetch(API_BASE+'/auth/me',{headers:authHdr()});if(mr.ok)applyMe(await mr.json())}catch(e){}
+  if(AUTH.google)initGoogle();
  }catch(e){note.textContent='The assistant is offline right now. Everything else on the page still works.'}}
 (window.claude&&window.claude.use?window.claude.use('sample'):Promise.resolve(null)).then(s=>{sample=s;if(!s)return enableBackend()}).catch(()=>{enableBackend()});
 document.getElementById('q').addEventListener('input',e=>{st.q=e.target.value;render()});
